@@ -7,10 +7,11 @@ package pinned
 // commit. `just pinned-check` reports when a newer version exists upstream.
 //
 // Checksum provenance (all verified 2026-07-25):
-//   ripgrep     <release>/ripgrep-<v>-<triple>.tar.gz.sha256
-//   just        <release>/SHA256SUMS
-//   uv          <release>/uv-<triple>.tar.gz.sha256
-//   claude-code downloads.claude.ai/claude-code-releases/<v>/manifest.json
+//
+//	ripgrep     <release>/ripgrep-<v>-<triple>.tar.gz.sha256
+//	just        <release>/SHA256SUMS
+//	uv          <release>/uv-<triple>.tar.gz.sha256
+//	claude-code downloads.claude.ai/claude-code-releases/<v>/manifest.json
 var deps = []Dep{
 	{
 		// arm64 uses the gnu triple: upstream publishes no aarch64 musl

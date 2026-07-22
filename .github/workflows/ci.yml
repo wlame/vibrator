@@ -40,14 +40,16 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - name: golangci-lint
-        uses: golangci/golangci-lint-action@v9
-        with:
-          # v9 requires golangci-lint v2; latest is built with a current Go
-          # toolchain (v1's last release was built with go1.24, which refuses
-          # to run against this module's `go 1.26.2` directive). Config +
-          # timeout live in .golangci.yml.
-          version: latest
+      - name: Install just
+        uses: extractions/setup-just@v3
+
+      - name: Install pinned golangci-lint
+        run: just lint-install
+
+      - name: just lint
+        run: |
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          just lint
 
   build:
     name: Build

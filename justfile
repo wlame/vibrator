@@ -90,16 +90,25 @@ fmt:
 vet:
     {{go}} vet ./...
 
-# Run go vet + golangci-lint (if installed)
+# golangci-lint version installed by `just lint-install` and by CI. Pinned:
+# a gate that installs @latest can change behaviour with no commit.
+golangci_version := "v2.12.2"
+
+# Install the pinned golangci-lint into $GOPATH/bin.
+lint-install:
+    {{go}} install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@{{golangci_version}}
+
+# Run go vet + golangci-lint. Fails when the linter is missing — a gate that
+# silently skips itself is worse than no gate.
 lint: vet
     #!/usr/bin/env bash
     set -euo pipefail
-    if command -v golangci-lint >/dev/null 2>&1; then
-      golangci-lint run ./...
-    else
-      echo "golangci-lint not installed — skipping (vet only)."
-      echo "Install: https://golangci-lint.run/"
+    if ! command -v golangci-lint >/dev/null 2>&1; then
+      echo "error: golangci-lint is not installed — refusing to report a passing lint." >&2
+      echo "Install the pinned version with:  just lint-install" >&2
+      exit 1
     fi
+    golangci-lint run ./...
 
 # Run integration tests (real docker daemon required; set INTEGRATION=1)
 integration:

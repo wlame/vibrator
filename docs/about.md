@@ -122,7 +122,7 @@ Vibrator is a single static Go binary (Go ≥ 1.26), released under the **MIT** 
 [github.com/wlame/vibrator](https://github.com/wlame/vibrator).
 
 **Harness support:** Claude Code is the primary, well-exercised harness — it's what vibrator
-is developed and tested against day to day. Codex, OpenCode, and Pi are wired in and usable
+is developed and tested against day to day. Codex, Kimi Code, OpenCode, and Pi are wired in and usable
 (install, launch, auth/config mounts, extensions) but see far less real-world use, so treat
 them as **experimental** for now and expect rough edges.
 

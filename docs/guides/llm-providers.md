@@ -1,10 +1,10 @@
 # LLM providers
 
 For **provider-agnostic harnesses** — [Codex](harnesses.md#codex),
-[OpenCode](harnesses.md#opencode), and [Pi](harnesses.md#pi) — the
-[wizard](../reference/commands/wizard.md) shows an LLM provider step, and your choice is
-stored in [`.vb`](configuration.md) under `[llm]`. [Claude Code](harnesses.md#claude-code)
-is Anthropic-only, so it skips this step and uses its
+[Kimi Code](harnesses.md#kimi-code), [OpenCode](harnesses.md#opencode), and
+[Pi](harnesses.md#pi) — the [wizard](../reference/commands/wizard.md) shows an LLM provider
+step, and your choice is stored in [`.vb`](configuration.md) under `[llm]`.
+[Claude Code](harnesses.md#claude-code) is Anthropic-only, so it skips this step and uses its
 [auth env vars](authentication.md) instead.
 
 ## Supported providers
@@ -19,7 +19,9 @@ is Anthropic-only, so it skips this step and uses its
 
 The harness maps your provider/model/key into the environment variables it expects (for
 Codex/Pi that's an OpenAI-compatible `OPENAI_API_KEY` + `OPENAI_BASE_URL` shape; OpenCode
-uses per-provider keys).
+uses per-provider keys). Kimi Code is the exception: it takes no key from the environment and
+instead reads provider settings from `~/.kimi-code/config.toml`, so the wizard records your
+choice in `[llm]` for reference while the credential itself lives in that config file.
 
 ## The `[llm]` block
 

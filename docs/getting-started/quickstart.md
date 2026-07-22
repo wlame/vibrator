@@ -19,10 +19,10 @@ Steps you've already answered via flags or an existing `.vb` are skipped automat
 
 | Step | Choices | Default |
 |------|---------|---------|
-| **Harness** | `claude-code`, `codex`, `opencode`, `pi` | — (required) |
+| **Harness** | `claude-code`, `codex`, `kimi-code`, `opencode`, `pi` | — (required) |
 | **Profile** | `minimal`, `backend`, `frontend`, `full` | `full` |
 | **Shell** | `bash`, `zsh`, `fish` | `zsh` |
-| **LLM provider** | shown only for provider-agnostic harnesses (Codex, OpenCode, Pi) | — |
+| **LLM provider** | shown only for provider-agnostic harnesses (Codex, Kimi Code, OpenCode, Pi) | — |
 | **Extensions** | multi-select from the harness's [catalogue](../guides/extensions.md) | per-entry defaults |
 | **Serena hosting** | `auto`, `host`, `local`, `off` (Claude Code) | `auto` |
 

@@ -28,13 +28,14 @@ error messages all match your host muscle memory.
 
 ## Harness
 
-A **harness** is the AI coding agent that runs inside the container. Vibrator ships four
+A **harness** is the AI coding agent that runs inside the container. Vibrator ships five
 built-ins:
 
 | ID | Agent |
 |----|-------|
 | `claude-code` | [Claude Code](../guides/harnesses.md#claude-code) (Anthropic) |
 | `codex` | [OpenAI Codex](../guides/harnesses.md#codex) |
+| `kimi-code` | [Kimi Code](../guides/harnesses.md#kimi-code) (MoonshotAI) |
 | `opencode` | [OpenCode](../guides/harnesses.md#opencode) (SST) |
 | `pi` | [Pi](../guides/harnesses.md#pi) (`pi-coding-agent`) |
 

@@ -6,8 +6,8 @@ Quick answers to common questions. Each links to the fuller explanation.
 
 ??? question "What is Vibrator, in one sentence?"
     A single Go binary (`vibrate`) that builds a tailored Docker image per project and runs
-    an AI coding agent — one of four [harnesses](guides/harnesses.md) (Claude Code, Codex,
-    OpenCode, or Pi) — inside it, configured by a `.vb` file. See the [overview](index.md).
+    an AI coding agent — one of five [harnesses](guides/harnesses.md) (Claude Code, Codex,
+    Kimi Code, OpenCode, or Pi) — inside it, configured by a `.vb` file. See the [overview](index.md).
 
 ??? question "What's the difference between `vibrate` and `vb`?"
     Nothing — `vb` is a symlink to `vibrate`, installed alongside it. Use either.
@@ -101,7 +101,7 @@ Quick answers to common questions. Each links to the fuller explanation.
 ## Models & extensions
 
 ??? question "Can I use a local model (Ollama / LM Studio)?"
-    Yes, for Codex/OpenCode/Pi. Pick it in the wizard; Vibrator ensures the provider is
+    Yes, for Codex/Kimi Code/OpenCode/Pi. Pick it in the wizard; Vibrator ensures the provider is
     running and pulls the model before launch. See [LLM providers](guides/llm-providers.md).
 
 ??? question "How do I add an MCP server / skill / plugin?"

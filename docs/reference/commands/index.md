@@ -41,7 +41,7 @@ These flags shape *what* gets built. They are shared by `vibrate`, `run`, `shell
 
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
-| `--harness=<id>` | string | — (required) | `claude-code`, `codex`, `opencode`, `pi` |
+| `--harness=<id>` | string | — (required) | `claude-code`, `codex`, `kimi-code`, `opencode`, `pi` |
 | `--profile=<id>` | string | `full` | `minimal`, `backend`, `frontend`, `full` |
 | `--shell=<id>` | string | `zsh` | `bash`, `zsh`, `fish` |
 | `--with=<feat,...>` | list | — | [Features](../features.md) to enable on top of the profile |

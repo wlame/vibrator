@@ -108,7 +108,7 @@ source: https://github.com/upstash/context7
 
 ## Catalogue highlights
 
-The catalogue spans all four harnesses and includes, among many others:
+The catalogue spans all five harnesses and includes, among many others:
 
 - **MCP servers** — `context7`, `github-mcp`, `linear-mcp`, `notion-mcp`, `playwright-mcp`,
   `postgres-mcp`, `sentry-mcp`, `kubernetes-mcp`, `terraform-mcp`, `filesystem-mcp`,

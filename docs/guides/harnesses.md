@@ -1,6 +1,6 @@
 # Harnesses
 
-A **harness** is the AI coding agent that runs inside the container. Vibrator ships four
+A **harness** is the AI coding agent that runs inside the container. Vibrator ships five
 built-ins. You pick one with `--harness=<id>` or in the [wizard](../reference/commands/wizard.md);
 it's stored as `harness` in [`.vb`](configuration.md).
 
@@ -19,6 +19,7 @@ Each harness declares five things that drive the rest of the tool:
 |---------|----|----------|-----|:---:|---|
 | Claude Code | `claude-code` | `claude` | — | ✗ | `~/.claude` |
 | OpenAI Codex | `codex` | `codex` | `node` | ✓ | `~/.codex` |
+| Kimi Code | `kimi-code` | `kimi` | `node` | ✓ | `~/.kimi-code` |
 | OpenCode | `opencode` | `opencode` | — | ✓ | `~/.config/opencode` |
 | Pi | `pi` | `pi` | `node` | ✓ | `~/.pi` |
 
@@ -58,6 +59,25 @@ feature (auto-enabled).
   (`OPENAI_API_KEY` + `OPENAI_BASE_URL`), so you can point it at OpenAI, a local
   [Ollama/LM Studio](llm-providers.md) server, or any OpenAI-compatible endpoint.
 - **Update:** `npm install -g @openai/codex@latest`.
+
+---
+
+## Kimi Code { #kimi-code }
+
+MoonshotAI's Kimi Code CLI. Installed with `npm install -g @moonshot-ai/kimi-code`, so it
+requires the `node` feature (auto-enabled).
+
+- **Auth env vars:** none. Kimi Code does not read credentials from the shell environment —
+  you authenticate with an OAuth device-code login (`/login` in the TUI) or a Moonshot
+  Platform API key stored in `~/.kimi-code/config.toml`. Both persist through the mounted
+  host config dir, so logging in on the host once carries the credentials into the container.
+- **Host config:** `~/.kimi-code` — the whole tree (config, `mcp.json`, sessions, credentials)
+  is mounted as a read-only sidecar and reconciled with baked extensions at
+  [startup](../lifecycle/startup.md#mounts); `sessions/` is mounted read-write for history.
+- **LLM provider step:** shown. Kimi Code defaults to Moonshot's Kimi models but can target
+  Anthropic, OpenAI, Google, or any OpenAI-compatible provider — unlike Codex/Pi, the choice
+  is written to `~/.kimi-code/config.toml` rather than mapped into environment variables.
+- **Update:** `npm install -g @moonshot-ai/kimi-code@latest`.
 
 ---
 
@@ -102,5 +122,5 @@ needs no Go code. See [Architecture](../reference/architecture.md).
 ## Related pages
 
 - [Authentication](authentication.md) — getting your keys/tokens into the container.
-- [LLM providers](llm-providers.md) — the provider step for Codex/OpenCode/Pi.
+- [LLM providers](llm-providers.md) — the provider step for Codex/Kimi Code/OpenCode/Pi.
 - [`vibrate update`](../reference/commands/update.md) — upgrading the agent CLI.

@@ -15,7 +15,7 @@ exhaustive tables, see the [Reference](../reference/index.md) section instead.
 
     ---
 
-    Claude Code, Codex, OpenCode, Pi — what each installs, expects, and supports.
+    Claude Code, Codex, Kimi Code, OpenCode, Pi — what each installs, expects, and supports.
 
 -   :material-layers-triple-outline:{ .lg .middle } **[Profiles & features](profiles-and-features.md)**
 

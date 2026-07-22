@@ -74,7 +74,7 @@ deliberately blank to be re-asked):
 
 | Step | Shown when | Choices |
 |------|------------|---------|
-| **[Harness](../../guides/harnesses.md)** | harness unset | `claude-code`, `codex`, `opencode`, `pi` |
+| **[Harness](../../guides/harnesses.md)** | harness unset | `claude-code`, `codex`, `kimi-code`, `opencode`, `pi` |
 | **Profile** | profile unset | `minimal`, `backend`, `frontend`, `full` |
 | **Shell** | shell unset | `bash`, `zsh`, `fish` |
 | **LLM provider** | LLM unset *and* harness supports it | `openai`, `anthropic`, `ollama`, `lmstudio`, `openai-compat` |

@@ -110,13 +110,24 @@ lint: vet
     fi
     golangci-lint run ./...
 
-# Run integration tests (real docker daemon required; set INTEGRATION=1)
+# Run integration tests (real docker daemon required; set INTEGRATION=1).
+#
+# Guards against reporting a false pass: `go test -tags=integration` succeeds
+# happily when NO file carries the tag, which reads as "integration tests
+# passed" while testing nothing. The tag check below removes itself as a
+# problem the moment the first tagged test lands.
 integration:
     #!/usr/bin/env bash
     set -euo pipefail
     if [[ -z "${INTEGRATION:-}" ]]; then
       echo "Integration tests skipped (set INTEGRATION=1 to enable)"
       exit 0
+    fi
+    if ! grep -rlq "go:build integration" --include='*.go' .; then
+      echo "error: no integration-tagged tests exist yet." >&2
+      echo "This gate is a placeholder — it must not report a pass." >&2
+      echo "Add a test with '//go:build integration' to activate it." >&2
+      exit 1
     fi
     {{go}} test -race -tags=integration -timeout=10m ./...
 

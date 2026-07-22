@@ -86,6 +86,19 @@ test-cover:
 fmt:
     {{go}} fmt ./...
 
+# Verify every file is gofmt-clean without modifying anything. Prints the
+# offending paths and fails; `just fmt` fixes them.
+fmt-check:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    unformatted=$(gofmt -l .)
+    if [[ -n "$unformatted" ]]; then
+      echo "error: these files are not gofmt-clean:" >&2
+      echo "$unformatted" >&2
+      echo "Run \`just fmt\` to fix." >&2
+      exit 1
+    fi
+
 # Run go vet
 vet:
     {{go}} vet ./...
@@ -275,7 +288,7 @@ uninstall dest="/usr/local/bin":
     fi
 
 # Composite check — what CI runs on every PR
-ci: tidy-check lint test build
+ci: fmt-check tidy-check lint test build
 
 # Build the release artifacts locally — the exact raw per-platform binaries +
 # checksums.txt that CI attaches to a published GitHub Release (see

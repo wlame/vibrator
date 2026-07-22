@@ -123,7 +123,12 @@ integration:
       echo "Integration tests skipped (set INTEGRATION=1 to enable)"
       exit 0
     fi
-    if ! grep -rlq "go:build integration" --include='*.go' .; then
+    # Anchored on the line-start comment marker so this matches a real
+    # //go:build directive (or the legacy // +build form) with "integration"
+    # as a constraint token in any position — not the phrase merely
+    # appearing in prose, a docstring, or a string literal. \b keeps it from
+    # matching "integration" as part of a longer identifier.
+    if ! grep -rlqE '^[[:blank:]]*//go:build.*\bintegration\b|^[[:blank:]]*//[[:blank:]]*\+build.*\bintegration\b' --include='*.go' .; then
       echo "error: no integration-tagged tests exist yet." >&2
       echo "This gate is a placeholder — it must not report a pass." >&2
       echo "Add a test with '//go:build integration' to activate it." >&2

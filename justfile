@@ -143,6 +143,11 @@ integration:
 tidy:
     {{go}} mod tidy
 
+# Verify go.mod/go.sum are tidy without modifying them. `-diff` exits non-zero
+# and prints the needed changes; nothing on disk is touched.
+tidy-check:
+    {{go}} mod tidy -diff
+
 # Install the binary system-wide with a `vb` short alias + shell completion.
 #
 # Usage:
@@ -270,7 +275,7 @@ uninstall dest="/usr/local/bin":
     fi
 
 # Composite check — what CI runs on every PR
-ci: lint test build
+ci: tidy-check lint test build
 
 # Build the release artifacts locally — the exact raw per-platform binaries +
 # checksums.txt that CI attaches to a published GitHub Release (see

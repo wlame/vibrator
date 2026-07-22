@@ -160,7 +160,7 @@ type Options struct {
 
 	// LaunchTarget selects what `vibrate` exec's inside the container.
 	// The default ("" or LaunchHarness) runs the harness's own CLI
-	// (claude / codex / opencode / pi) directly — that's the bare
+	// (claude / codex / kimi / opencode / pi) directly — that's the bare
 	// `vibrate` UX. LaunchShell drops into the user's shell instead —
 	// what `vibrate shell` does, useful for debugging, installing
 	// extras, or running one-off commands.

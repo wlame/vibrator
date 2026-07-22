@@ -55,7 +55,7 @@ func TestBuildManifest_StarMatchesAllHarnesses(t *testing.T) {
 		},
 	})
 
-	for _, h := range []string{"claude-code", "codex", "opencode", "pi"} {
+	for _, h := range []string{"claude-code", "codex", "kimi-code", "opencode", "pi"} {
 		entries := BuildManifest(h)
 		if len(entries) != 1 || entries[0].ID != "wild" {
 			t.Errorf("BuildManifest(%s) = %v, want one wild entry", h, entries)

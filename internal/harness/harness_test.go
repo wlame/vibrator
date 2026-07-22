@@ -14,9 +14,9 @@ import (
 // the same way real callers do — via the all/ side-effect package — which
 // catches "did the import accidentally drop a harness" regressions.
 
-func TestRegistry_HasFourBuiltins(t *testing.T) {
+func TestRegistry_HasBuiltins(t *testing.T) {
 	ids := harness.IDs()
-	want := []string{"claude-code", "codex", "opencode", "pi"}
+	want := []string{"claude-code", "codex", "kimi-code", "opencode", "pi"}
 	got := make(map[string]bool)
 	for _, id := range ids {
 		got[id] = true
@@ -203,6 +203,7 @@ func TestSessionPersistenceMounts(t *testing.T) {
 	}{
 		{"codex", ".codex/sessions"},
 		{"opencode", ".local/share/opencode/storage"},
+		{"kimi-code", ".kimi-code/sessions"},
 	}
 	for _, tc := range cases {
 		h, _ := harness.ByID(tc.id)
@@ -328,6 +329,47 @@ func TestPiMountsSidecarWithCarveOuts(t *testing.T) {
 	}
 }
 
+// TestKimicodeMountsSidecarWithSessionCarveOut verifies kimi-code's mounts:
+// the host ~/.kimi-code tree lands read-only at the .kimi-code.host sidecar
+// (so it can't shadow baked extension artifacts like mcp.json), while
+// sessions/ keeps read-write behavior via a granular MountDirEnsure mount. No
+// mount may target the container's real .kimi-code root — the materializer
+// owns it.
+func TestKimicodeMountsSidecarWithSessionCarveOut(t *testing.T) {
+	h, _ := harness.ByID("kimi-code")
+	mounts := h.HostMounts(harness.HostMountContext{WorkspaceDir: "/w"})
+	var sidecar, sessions, shadowing bool
+	for _, m := range mounts {
+		switch {
+		case m.HostRel == ".kimi-code" && m.ContainerRel == ".kimi-code.host":
+			sidecar = true
+			if !m.ReadOnly {
+				t.Error("the .kimi-code.host sidecar must be read-only")
+			}
+			if m.Kind != harness.MountDirIfExists {
+				t.Errorf("sidecar mount kind = %v, want MountDirIfExists", m.Kind)
+			}
+		case m.HostRel == ".kimi-code/sessions" && m.ContainerRel == ".kimi-code/sessions":
+			sessions = true
+			if m.Kind != harness.MountDirEnsure {
+				t.Errorf("sessions mount kind = %v, want MountDirEnsure", m.Kind)
+			}
+		}
+		if m.ContainerRel == ".kimi-code" {
+			shadowing = true
+		}
+	}
+	if !sidecar {
+		t.Error("missing the .kimi-code.host sidecar mount")
+	}
+	if !sessions {
+		t.Error("missing the .kimi-code/sessions persistence mount")
+	}
+	if shadowing {
+		t.Error("kimi-code must NOT mount over container .kimi-code (shadows baked extension artifacts)")
+	}
+}
+
 func TestExtraDirArgs(t *testing.T) {
 	dirs := []string{"/data/refs", "/work/lib"}
 
@@ -349,7 +391,7 @@ func TestExtraDirArgs(t *testing.T) {
 		t.Fatal("claude-code ExtraDirArgs(nil) must be nil")
 	}
 
-	for _, id := range []string{"codex", "opencode", "pi"} {
+	for _, id := range []string{"codex", "opencode", "pi", "kimi-code"} {
 		h, ok := harness.ByID(id)
 		if !ok {
 			t.Fatalf("harness %q not registered", id)

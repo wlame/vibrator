@@ -88,7 +88,7 @@ func init() {
 // apply to `vibrate build` (not `build-dockerfile`).
 func registerBuildFlags(cmd *cobra.Command, flags *buildFlags, buildOnly bool) {
 	cmd.Flags().StringVar(&flags.harnessID, "harness", "",
-		"Agent harness to install (claude-code, codex, opencode, pi). Required.")
+		"Agent harness to install (claude-code, codex, kimi-code, opencode, pi). Required.")
 	cmd.Flags().StringVar(&flags.profileID, "profile", defaultProfile,
 		"Base profile: minimal, backend, frontend, full.")
 	cmd.Flags().StringVar(&flags.shell, "shell", defaultShell,

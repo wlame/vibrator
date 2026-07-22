@@ -38,15 +38,15 @@ var runFlagsState runFlags
 //
 // `vibrate run` (and bare `vibrate`) launches the harness's own CLI
 // directly inside the container — `claude` for claude-code, `codex`
-// for codex, `opencode` for opencode, `pi` for pi. To get a shell
-// instead, use `vibrate shell`.
+// for codex, `kimi` for kimi-code, `opencode` for opencode, `pi` for
+// pi. To get a shell instead, use `vibrate shell`.
 var runCmd = &cobra.Command{
 	Use:   "run",
 	Short: "Build/start the container and launch the harness's CLI",
 	Long: `Resolves the workspace configuration (CLI flags > .vb pin > defaults),
 runs the interactive wizard for any unset fields, builds the image if missing,
 creates or starts the container, and launches the harness's own CLI
-(claude / codex / opencode / pi) inside it.
+(claude / codex / kimi / opencode / pi) inside it.
 
 This is also the default action when 'vibrate' is invoked with no subcommand.
 

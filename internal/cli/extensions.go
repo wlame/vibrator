@@ -23,7 +23,7 @@ var extensionsCmd = &cobra.Command{
 var extensionsListCmd = &cobra.Command{
 	Use:   "list [HARNESS]",
 	Short: "List harnesses, or entries within one harness",
-	Long: `Without arguments, lists known harnesses (claude-code, codex, opencode, pi).
+	Long: `Without arguments, lists known harnesses (claude-code, codex, kimi-code, opencode, pi).
 With a harness argument, lists the extension entries for that harness.`,
 	Args: cobra.MaximumNArgs(1),
 	RunE: runExtensionsList,

@@ -12,7 +12,7 @@ import (
 // --- Core registry --------------------------------------------------------
 
 func TestRegistry_BuiltinsPresent(t *testing.T) {
-	want := []string{"claude-code", "codex", "opencode", "pi"}
+	want := []string{"claude-code", "codex", "kimi-code", "opencode", "pi"}
 	for _, id := range want {
 		if _, ok := ByID(id); !ok {
 			t.Errorf("expected built-in prober %q to be registered", id)
@@ -35,7 +35,7 @@ func TestProbeAll_RunsAllProbers(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ProbeAll: %v", err)
 	}
-	for _, id := range []string{"claude-code", "codex", "opencode", "pi"} {
+	for _, id := range []string{"claude-code", "codex", "kimi-code", "opencode", "pi"} {
 		d, ok := results[id]
 		if !ok {
 			t.Errorf("missing result for %s", id)

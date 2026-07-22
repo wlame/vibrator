@@ -772,7 +772,7 @@ func TestGenerate_CodexStripPinnedModels(t *testing.T) {
 // shared by every harness, so the pinned casey/just release line must
 // appear in every generated Dockerfile regardless of harness or profile.
 func TestGenerate_JustInBaseStage(t *testing.T) {
-	for _, id := range []string{"claude-code", "codex", "opencode", "pi"} {
+	for _, id := range []string{"claude-code", "codex", "kimi-code", "opencode", "pi"} {
 		t.Run(id, func(t *testing.T) {
 			out, err := dockerfile.Generate(dockerfile.Spec{Harness: hrn(t, id), Shell: "zsh", Profile: "minimal"})
 			if err != nil {
@@ -802,7 +802,7 @@ func TestGenerate_BaseToolCompletions(t *testing.T) {
 		"/usr/share/bash-completion/completions/just",
 		"/usr/share/fish/vendor_completions.d/just.fish",
 	}
-	for _, id := range []string{"claude-code", "codex", "opencode", "pi"} {
+	for _, id := range []string{"claude-code", "codex", "kimi-code", "opencode", "pi"} {
 		t.Run(id, func(t *testing.T) {
 			out, err := dockerfile.Generate(dockerfile.Spec{Harness: hrn(t, id), Shell: "zsh", Profile: "minimal"})
 			if err != nil {

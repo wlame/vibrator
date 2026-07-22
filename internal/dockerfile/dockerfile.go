@@ -343,6 +343,19 @@ RUN chmod 0755 /usr/local/bin/pi-materialize
 `)
 	}
 
+	// --- kimi-code config materializer (kimi-code-gated) --------------------
+	// Reconciles the host .kimi-code.host sidecar tree (added by the mount
+	// flip) with vibrator's baked extension artifacts at container startup.
+	// Only kimi-code images need it; entrypoint.sh gates the call on both
+	// VIBRATOR_HARNESS and this file's presence. See
+	// scripts/kimicode-materialize.sh for the merge logic.
+	if spec.Harness.ID() == "kimi-code" {
+		b.WriteString(`
+COPY scripts/kimicode-materialize.sh /usr/local/bin/kimicode-materialize
+RUN chmod 0755 /usr/local/bin/kimicode-materialize
+`)
+	}
+
 	b.WriteString(`
 # --- integrations manifest (per-harness wiring; data-driven probes) ---
 # Generated at build time from the integrations registry filtered by
@@ -717,6 +730,16 @@ FROM extensions AS runtime
 	// restore).
 	if spec.Harness.ID() == "pi" {
 		b.WriteString(`RUN cp -a "$HOME/.pi" "$HOME/.vibrator-pi-baked" 2>/dev/null || mkdir -p "$HOME/.vibrator-pi-baked"` + "\n")
+	}
+
+	// Kimi Code: snapshot the whole baked ~/.kimi-code tree (mcp.json MCPs
+	// plus any config baked by extensions). The runtime materializer
+	// (kimicode-materialize.sh) copies it back as the deterministic merge
+	// base after the host sidecar seeds the container tree. `|| mkdir -p`
+	// keeps a zero-extension kimi-code image valid (empty snapshot, nothing
+	// to restore).
+	if spec.Harness.ID() == "kimi-code" {
+		b.WriteString(`RUN cp -a "$HOME/.kimi-code" "$HOME/.vibrator-kimicode-baked" 2>/dev/null || mkdir -p "$HOME/.vibrator-kimicode-baked"` + "\n")
 	}
 
 	// VIBRATOR_LAUNCH_BIN / VIBRATOR_YOLO_ARGS drive the env-driven shell

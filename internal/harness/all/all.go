@@ -10,6 +10,7 @@ package all
 import (
 	_ "github.com/wlame/vibrator/internal/harness/claudecode"
 	_ "github.com/wlame/vibrator/internal/harness/codex"
+	_ "github.com/wlame/vibrator/internal/harness/kimicode"
 	_ "github.com/wlame/vibrator/internal/harness/opencode"
 	_ "github.com/wlame/vibrator/internal/harness/pi"
 )

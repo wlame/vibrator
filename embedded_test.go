@@ -37,7 +37,7 @@ func TestEmbeddedExtensionsFeatureDepsAreValid(t *testing.T) {
 	}
 }
 
-// TestEmbeddedExtensionsHasExpectedHarnesses verifies all four launch harnesses
+// TestEmbeddedExtensionsHasExpectedHarnesses verifies all launch harnesses
 // are represented. Catches accidental directory typos or empty harness dirs
 // (which embed silently skips).
 func TestEmbeddedExtensionsHasExpectedHarnesses(t *testing.T) {
@@ -45,7 +45,7 @@ func TestEmbeddedExtensionsHasExpectedHarnesses(t *testing.T) {
 	if err != nil {
 		t.Fatalf("extensions.Harnesses: %v", err)
 	}
-	want := []string{"claude-code", "codex", "opencode", "pi"}
+	want := []string{"claude-code", "codex", "kimi-code", "opencode", "pi"}
 	gotSet := make(map[string]bool)
 	for _, h := range got {
 		gotSet[h] = true

@@ -516,6 +516,17 @@ if [ "$VIBRATOR_HARNESS" = "pi" ] && [ -x /usr/local/bin/pi-materialize ]; then
     log "pi: config materialized"
 fi
 
+# --- 12. Kimi Code config materialization ------------------------------------
+# Kimi Code mounts the host ~/.kimi-code to a .host sidecar tree (with a rw
+# carve-out for sessions/); reconcile it with the baked extension artifacts
+# here (see kimicode-materialize.sh). Gated on the harness + the script's
+# presence (only kimi-code images ship it), so this is a silent no-op
+# elsewhere.
+if [ "$VIBRATOR_HARNESS" = "kimi-code" ] && [ -x /usr/local/bin/kimicode-materialize ]; then
+    /usr/local/bin/kimicode-materialize
+    log "kimi-code: config materialized"
+fi
+
 # --- readiness signal -------------------------------------------------------
 # Drop a sentinel file so `vibrate --login` can poll-wait for the full
 # entrypoint setup (config merge, rules copy, settings merge) to finish

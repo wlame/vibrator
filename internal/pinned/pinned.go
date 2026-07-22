@@ -16,7 +16,10 @@
 //     corruption, not against the artifact being replaced.
 package pinned
 
-import "fmt"
+import (
+	"fmt"
+	"maps"
+)
 
 // Kind selects how a dependency is installed, which determines whether a
 // checksum is required.
@@ -87,18 +90,25 @@ func (d Dep) PyPISpec() string {
 	return d.Name + "==" + d.Version
 }
 
-// All returns every pinned dependency. The returned slice is a copy: the
-// table is package state and must not be mutable by consumers.
+// All returns every pinned dependency. The returned slice is a copy, and
+// each Dep's Checksums map is deep-copied: the table is package state and
+// must not be mutable by consumers.
 func All() []Dep {
 	out := make([]Dep, len(deps))
 	copy(out, deps)
+	for i := range out {
+		out[i].Checksums = maps.Clone(out[i].Checksums)
+	}
 	return out
 }
 
-// ByName looks up one dependency. The bool is false when unknown.
+// ByName looks up one dependency. The bool is false when unknown. The
+// returned Dep's Checksums map is deep-copied so consumers cannot mutate
+// the package-level table through it.
 func ByName(name string) (Dep, bool) {
 	for _, d := range deps {
 		if d.Name == name {
+			d.Checksums = maps.Clone(d.Checksums)
 			return d, true
 		}
 	}

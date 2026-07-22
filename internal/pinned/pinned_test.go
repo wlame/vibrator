@@ -76,3 +76,72 @@ func TestPackageSpecs(t *testing.T) {
 		t.Errorf("PyPISpec() = %q, want %q", got, want)
 	}
 }
+
+// Mutating the Checksums map obtained from All() must not corrupt the
+// package-level table for the rest of the process. Dep is returned by value,
+// but Checksums is a map — a shallow copy shares the same underlying map
+// with the entry stored in deps unless the accessor deep-copies it.
+func TestAllReturnsIndependentChecksumMaps(t *testing.T) {
+	const (
+		name = "ripgrep"
+		arch = "amd64"
+		want = "1c9297be4a084eea7ecaedf93eb03d058d6faae29bbc57ecdaf5063921491599"
+	)
+	all := pinned.All()
+	mutated := false
+	for i := range all {
+		if all[i].Name == name {
+			all[i].Checksums[arch] = "corrupted-by-test"
+			mutated = true
+			break
+		}
+	}
+	if !mutated {
+		t.Fatalf("%s not in the table returned by All()", name)
+	}
+	t.Cleanup(func() {
+		// Best-effort repair in case the map turns out to be shared
+		// (pre-fix behavior), so a failure here doesn't poison later tests.
+		for _, d := range pinned.All() {
+			if d.Name == name {
+				d.Checksums[arch] = want
+			}
+		}
+	})
+
+	after, ok := pinned.ByName(name)
+	if !ok {
+		t.Fatalf("%s not in the table", name)
+	}
+	if got := after.Checksums[arch]; got != want {
+		t.Errorf("mutating a Checksums map obtained from All() corrupted the package table: ByName(%q).Checksums[%q] = %q, want %q", name, arch, got, want)
+	}
+}
+
+// Same regression as above, for ByName(): mutating the Checksums map on a
+// Dep obtained from ByName() must not corrupt the package-level table.
+func TestByNameReturnsIndependentChecksumMap(t *testing.T) {
+	const (
+		name = "just"
+		arch = "amd64"
+		want = "fa2a8ec1015d9df5330941ade12437488fc40d33f9c9f8cd4eb70a26de11b639"
+	)
+	d, ok := pinned.ByName(name)
+	if !ok {
+		t.Fatalf("%s not in the table", name)
+	}
+	d.Checksums[arch] = "corrupted-by-test"
+	t.Cleanup(func() {
+		if d2, ok := pinned.ByName(name); ok {
+			d2.Checksums[arch] = want
+		}
+	})
+
+	after, ok := pinned.ByName(name)
+	if !ok {
+		t.Fatalf("%s not in the table", name)
+	}
+	if got := after.Checksums[arch]; got != want {
+		t.Errorf("mutating a Checksums map obtained from ByName() corrupted the package table: ByName(%q).Checksums[%q] = %q, want %q", name, arch, got, want)
+	}
+}

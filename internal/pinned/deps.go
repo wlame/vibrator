@@ -17,6 +17,7 @@ package pinned
 //	gitleaks    <release>/gitleaks_<v>_checksums.txt
 //	osv-scanner <release>/osv-scanner_<v>_SHA256SUMS
 //	trufflehog  <release>/trufflehog_<v>_checksums.txt
+//	trivy       <release>/trivy_<v>_checksums.txt
 var deps = []Dep{
 	{
 		// arm64 uses the gnu triple: upstream publishes no aarch64 musl
@@ -142,6 +143,27 @@ var deps = []Dep{
 		Checksums: map[string]string{
 			"amd64": "7105f1cd6577f058a9e39d0578f1a99c8a1e481e4d3512cd8a09acfe22a0fdc0",
 			"arm64": "50acd4c7a3b8ebfe5083d8350956057030c44be3515dedd55b45263495c490b2",
+		},
+	},
+	{
+		// The one download Task 5's original cleanup missed — trivy still
+		// shipped as a plain `curl ... -o trivy.tar.gz && tar -xzf ...`
+		// with no integrity check, because the test guarding this table
+		// only asserted "no piped shell", never "is verified". Same
+		// download-verify pattern as syft/grype/gitleaks/trufflehog above.
+		//
+		// trivy's release asset names do NOT use "amd64"/"arm64" like every
+		// other tool in this table — they're "64bit"/"ARM64". The call site
+		// in internal/feature/feature.go passes those literal strings as
+		// mustFetchVerifyBlock's archAmd64Val/archArm64Val, not the raw
+		// dpkg architecture.
+		Name:        "trivy",
+		Version:     "0.70.0",
+		Kind:        KindArchive,
+		URLTemplate: "https://github.com/aquasecurity/trivy/releases/download/v%[1]s/trivy_%[1]s_Linux-%[2]s.tar.gz",
+		Checksums: map[string]string{
+			"amd64": "8b4376d5d6befe5c24d503f10ff136d9e0c49f9127a4279fd110b727929a5aa9",
+			"arm64": "2f6bb988b553a1bbac6bdd1ce890f5e412439564e17522b88a4541b4f364fc8d",
 		},
 	},
 }

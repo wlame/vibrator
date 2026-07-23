@@ -199,16 +199,12 @@ RUN npm install -g ` + mustNPMSpec("@playwright/mcp") + ` \
 		Deps:        []string{"python"},
 		// Pin all third-party tool versions for supply-chain stability.
 		// Semgrep + the python-based tools install via uv.
-		Dockerfile: `# trivy
-RUN ARCH=$(dpkg --print-architecture) && \
-    TRIVY_VERSION="0.70.0" && \
-    if [ "$ARCH" = "amd64" ]; then TV_ARCH="64bit"; else TV_ARCH="ARM64"; fi && \
-    curl -fsSL --retry 3 --retry-delay 5 \
-      "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-${TV_ARCH}.tar.gz" \
-      -o trivy.tar.gz && \
-    tar -xzf trivy.tar.gz trivy && \
-    mv trivy /usr/local/bin/ && chmod +x /usr/local/bin/trivy && \
-    rm trivy.tar.gz
+		Dockerfile: `# trivy. Download verified against a hardcoded checksum before
+# extraction — previously a plain curl-to-tarball with no integrity check
+# at all, the one download Task 5's original SEC-01/SEC-02 cleanup missed.
+# Release asset names use "64bit"/"ARM64", not "amd64"/"arm64" like every
+# other tool in this table.
+RUN ` + mustFetchVerifyBlock("trivy", "64bit", "ARM64", "/tmp/trivy.tar.gz") + `    tar -xzf /tmp/trivy.tar.gz -C /tmp trivy && mv /tmp/trivy /usr/local/bin/ && rm /tmp/trivy.tar.gz
 # syft + grype. Downloads verified against a hardcoded checksum (see
 # internal/pinned) before extraction.
 RUN ` + mustFetchVerifyBlock("syft", "amd64", "arm64", "/tmp/syft.tar.gz") + `    tar -xzf /tmp/syft.tar.gz -C /tmp syft && mv /tmp/syft /usr/local/bin/ && rm /tmp/syft.tar.gz && \

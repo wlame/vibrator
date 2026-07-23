@@ -62,6 +62,8 @@ var sources = map[string]source{
 	"osv-scanner":     {kind: kindGitHub, repo: "google/osv-scanner"},
 	"trufflehog":      {kind: kindGitHub, repo: "trufflesecurity/trufflehog"},
 	"trivy":           {kind: kindGitHub, repo: "aquasecurity/trivy"},
+	"ralphex":         {kind: kindGitHub, repo: "umputun/ralphex"},
+	"opencode":        {kind: kindGitHub, repo: "anomalyco/opencode"},
 }
 
 // Base URLs as package vars (not consts) so tests can redirect them at an

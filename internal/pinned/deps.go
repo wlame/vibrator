@@ -18,6 +18,10 @@ package pinned
 //	osv-scanner <release>/osv-scanner_<v>_SHA256SUMS
 //	trufflehog  <release>/trufflehog_<v>_checksums.txt
 //	trivy       <release>/trivy_<v>_checksums.txt
+//	ralphex     <release>/ralphex_1.0.1_checksums.txt
+//	opencode    DERIVED — downloaded and hashed locally; upstream publishes
+//	            no checksum file for the CLI release tarballs. See the
+//	            provenance comment on the "opencode" entry below.
 var deps = []Dep{
 	{
 		// arm64 uses the gnu triple: upstream publishes no aarch64 musl
@@ -164,6 +168,52 @@ var deps = []Dep{
 		Checksums: map[string]string{
 			"amd64": "8b4376d5d6befe5c24d503f10ff136d9e0c49f9127a4279fd110b727929a5aa9",
 			"arm64": "2f6bb988b553a1bbac6bdd1ce890f5e412439564e17522b88a4541b4f364fc8d",
+		},
+	},
+	{
+		// The ralphex feature (internal/feature/feature.go): the other
+		// download Task 5's original SEC-01/SEC-02 cleanup missed — same
+		// plain `curl ... -o ralphex.tar.gz && tar -xzf ...` shape as
+		// trivy above, with no integrity check. Same download-verify
+		// pattern as the rest of this table.
+		Name:        "ralphex",
+		Version:     "1.0.1",
+		Kind:        KindArchive,
+		URLTemplate: "https://github.com/umputun/ralphex/releases/download/v%[1]s/ralphex_%[1]s_linux_%[2]s.tar.gz",
+		Checksums: map[string]string{
+			"amd64": "81147b7552f8e4b5b0f1ea27f4b27c5b5adaec61f0d275c9eb0ab4f2cc2857c6",
+			"arm64": "2ba0d947049892b10614831be5a4c8494e67b586ca02bc99a3e2f50c5af1d4d3",
+		},
+	},
+	{
+		// The opencode harness (internal/harness/opencode/opencode.go):
+		// the third download Task 5's original SEC-01/SEC-02 cleanup
+		// missed — same unverified `curl ... -o opencode.tar.gz && tar
+		// -xzf ...` shape as trivy/ralphex above.
+		//
+		// PROVENANCE — weaker than every other entry in this table:
+		// upstream (anomalyco/opencode) publishes no checksum file for
+		// its CLI release tarballs, unlike every other GitHub-hosted
+		// tool pinned here. These two SHA-256 values were DERIVED by
+		// downloading opencode-linux-x64.tar.gz and
+		// opencode-linux-arm64.tar.gz for v1.17.18 and hashing them
+		// directly, not read from an upstream-published checksums file.
+		// A future version bump must re-derive both checksums the same
+		// way (download the new release assets and sha256sum them) —
+		// there is no upstream file to diff against.
+		//
+		// Asset naming: the amd64 release asset is
+		// "opencode-linux-x64.tar.gz", NOT "...-amd64...". There is
+		// also an "opencode-linux-arm64-musl.tar.gz" asset — this
+		// checksum is for the non-musl "opencode-linux-arm64.tar.gz";
+		// do not switch to the musl asset without re-deriving.
+		Name:        "opencode",
+		Version:     "1.17.18",
+		Kind:        KindArchive,
+		URLTemplate: "https://github.com/anomalyco/opencode/releases/download/v%[1]s/opencode-linux-%[2]s.tar.gz",
+		Checksums: map[string]string{
+			"amd64": "e149d32ee5667c0cd5fb84d0bf8393b312e93782eeb4d74d29bbb0392de7133c",
+			"arm64": "db9b53eae485da969a0a855bca465f9901dd84676384f724f320e3ccc5a9b107",
 		},
 	},
 }

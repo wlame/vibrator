@@ -285,12 +285,13 @@ FROM features AS harness
 # --- harness: opencode (OpenCode) ---
 RUN ARCH=$(dpkg --print-architecture) && \
     OPENCODE_VERSION="1.17.18" && \
-    if [ "$ARCH" = "amd64" ]; then OC_ARCH="x64"; else OC_ARCH="arm64"; fi && \
+    if [ "$ARCH" = "amd64" ]; then OC_ARCH="x64"; SUM="e149d32ee5667c0cd5fb84d0bf8393b312e93782eeb4d74d29bbb0392de7133c"; else OC_ARCH="arm64"; SUM="db9b53eae485da969a0a855bca465f9901dd84676384f724f320e3ccc5a9b107"; fi && \
     curl -fsSL --retry 3 --retry-delay 5 \
       "https://github.com/anomalyco/opencode/releases/download/v${OPENCODE_VERSION}/opencode-linux-${OC_ARCH}.tar.gz" \
       -o opencode.tar.gz && \
+    echo "${SUM}  opencode.tar.gz" | sha256sum -c - && \
     tar -xzf opencode.tar.gz opencode && \
-    mv opencode /usr/local/bin/ && chmod +x /usr/local/bin/opencode && \
+    sudo mv opencode /usr/local/bin/ && sudo chmod +x /usr/local/bin/opencode && \
     rm opencode.tar.gz && \
     opencode --version
 

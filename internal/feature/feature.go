@@ -239,14 +239,11 @@ RUN uv tool install ` + mustPyPISpec("semgrep") + ` \
 		Name:        "ralphex",
 		Description: "Autonomous coding loop — executes implementation plans task-by-task in fresh sessions.",
 		SizeMB:      20,
-		Dockerfile: `RUN ARCH=$(dpkg --print-architecture) && \
-    RALPHEX_VERSION="1.0.1" && \
-    curl -fsSL --retry 3 --retry-delay 5 \
-      "https://github.com/umputun/ralphex/releases/download/v${RALPHEX_VERSION}/ralphex_${RALPHEX_VERSION}_linux_${ARCH}.tar.gz" \
-      -o ralphex.tar.gz && \
-    tar -xzf ralphex.tar.gz && \
-    mv ralphex /usr/local/bin/ && chmod +x /usr/local/bin/ralphex && \
-    rm ralphex.tar.gz && \
+		// Download verified against a hardcoded checksum (see
+		// internal/pinned) before extraction — previously a plain
+		// curl-to-tarball with no integrity check, the same shape as
+		// trivy's pre-fix install above.
+		Dockerfile: `RUN ` + mustFetchVerifyBlock("ralphex", "amd64", "arm64", "/tmp/ralphex.tar.gz") + `    tar -xzf /tmp/ralphex.tar.gz -C /tmp ralphex && mv /tmp/ralphex /usr/local/bin/ && chmod +x /usr/local/bin/ralphex && rm /tmp/ralphex.tar.gz && \
     ralphex --version`,
 	},
 	{

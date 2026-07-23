@@ -1,7 +1,12 @@
 // Package opencode implements the OpenCode harness (formerly SST, now anomalyco/opencode).
 package opencode
 
-import "github.com/wlame/vibrator/internal/harness"
+import (
+	"fmt"
+
+	"github.com/wlame/vibrator/internal/harness"
+	"github.com/wlame/vibrator/internal/pinned"
+)
 
 const ID = "opencode"
 
@@ -13,6 +18,13 @@ func (opencode) ID() string   { return ID }
 func (opencode) Name() string { return "OpenCode" }
 
 func (opencode) Dockerfile() string {
+	d, ok := pinned.ByName("opencode")
+	if !ok {
+		panic("pinned: opencode missing from the dependency table")
+	}
+	amd, _ := d.Checksum("amd64")
+	arm, _ := d.Checksum("arm64")
+
 	// OpenCode publishes a prebuilt binary per-arch on GitHub Releases.
 	// Pin to a recent stable version to avoid surprise breakage; bump in
 	// the same PR as an extensions refresh. The project moved from
@@ -20,16 +32,39 @@ func (opencode) Dockerfile() string {
 	// assets (x86_64/aarch64 → x64/arm64); pin the canonical repo — the
 	// old sst URLs only resolve through a repo redirect that breaks if
 	// that name is ever re-registered.
-	return `RUN ARCH=$(dpkg --print-architecture) && \
-    OPENCODE_VERSION="1.17.18" && \
-    if [ "$ARCH" = "amd64" ]; then OC_ARCH="x64"; else OC_ARCH="arm64"; fi && \
+	//
+	// Download is verified against a hardcoded checksum (see
+	// internal/pinned) before extraction — previously a plain
+	// curl-to-tarball with no integrity check. internal/harness packages
+	// can't import internal/dockerfile (dockerfile already imports
+	// internal/harness transitively via internal/harness/all in tests,
+	// so the reverse import would cycle) or internal/feature's
+	// unexported mustFetchVerifyBlock, so this mirrors claudecode.go's
+	// pattern instead: look the dependency up directly and inline the
+	// same download-verify shell fragment.
+	//
+	// Unlike every other pinned entry, upstream publishes no checksum
+	// file for these release tarballs — see the provenance comment on
+	// the "opencode" entry in internal/pinned/deps.go.
+	//
+	// This RUN executes in Stage 3 (harness install), which runs as the
+	// unprivileged user — the USER switch already happened at the end
+	// of Stage 2 (see claudecode.go's Dockerfile comment). The curl/tar
+	// steps write into $HOME (the WORKDIR), which the user owns, but
+	// landing the binary in /usr/local/bin needs root: NOPASSWD sudo is
+	// granted to the user in the user-creation block, same as
+	// claudecode.go's sudo'd symlink.
+	return fmt.Sprintf(`RUN ARCH=$(dpkg --print-architecture) && \
+    OPENCODE_VERSION=%[1]q && \
+    if [ "$ARCH" = "amd64" ]; then OC_ARCH="x64"; SUM=%[2]q; else OC_ARCH="arm64"; SUM=%[3]q; fi && \
     curl -fsSL --retry 3 --retry-delay 5 \
       "https://github.com/anomalyco/opencode/releases/download/v${OPENCODE_VERSION}/opencode-linux-${OC_ARCH}.tar.gz" \
       -o opencode.tar.gz && \
+    echo "${SUM}  opencode.tar.gz" | sha256sum -c - && \
     tar -xzf opencode.tar.gz opencode && \
-    mv opencode /usr/local/bin/ && chmod +x /usr/local/bin/opencode && \
+    sudo mv opencode /usr/local/bin/ && sudo chmod +x /usr/local/bin/opencode && \
     rm opencode.tar.gz && \
-    opencode --version`
+    opencode --version`, d.Version, amd, arm)
 }
 
 func (opencode) AuthEnvVars() []string {

@@ -224,13 +224,10 @@ RUN curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
 
 # --- feature: ralphex (ralphex) ---
 RUN ARCH=$(dpkg --print-architecture) && \
-    RALPHEX_VERSION="1.0.1" && \
-    curl -fsSL --retry 3 --retry-delay 5 \
-      "https://github.com/umputun/ralphex/releases/download/v${RALPHEX_VERSION}/ralphex_${RALPHEX_VERSION}_linux_${ARCH}.tar.gz" \
-      -o ralphex.tar.gz && \
-    tar -xzf ralphex.tar.gz && \
-    mv ralphex /usr/local/bin/ && chmod +x /usr/local/bin/ralphex && \
-    rm ralphex.tar.gz && \
+    if [ "$ARCH" = "amd64" ]; then URL="https://github.com/umputun/ralphex/releases/download/v1.0.1/ralphex_1.0.1_linux_amd64.tar.gz"; SUM="81147b7552f8e4b5b0f1ea27f4b27c5b5adaec61f0d275c9eb0ab4f2cc2857c6"; else URL="https://github.com/umputun/ralphex/releases/download/v1.0.1/ralphex_1.0.1_linux_arm64.tar.gz"; SUM="2ba0d947049892b10614831be5a4c8494e67b586ca02bc99a3e2f50c5af1d4d3"; fi && \
+    curl -fsSL --retry 3 --retry-delay 5 "$URL" -o /tmp/ralphex.tar.gz && \
+    echo "${SUM}  /tmp/ralphex.tar.gz" | sha256sum -c - && \
+    tar -xzf /tmp/ralphex.tar.gz -C /tmp ralphex && mv /tmp/ralphex /usr/local/bin/ && chmod +x /usr/local/bin/ralphex && rm /tmp/ralphex.tar.gz && \
     ralphex --version
 
 # --- user creation + USER switch -------------------------------------------

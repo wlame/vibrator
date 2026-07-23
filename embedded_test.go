@@ -6,6 +6,8 @@ import (
 
 	"github.com/wlame/vibrator/internal/extensions"
 	"github.com/wlame/vibrator/internal/feature"
+	"github.com/wlame/vibrator/internal/harness"
+	_ "github.com/wlame/vibrator/internal/harness/all"
 )
 
 // TestEmbeddedExtensionsLoads is the gateway test for extensions content. If any
@@ -40,19 +42,26 @@ func TestEmbeddedExtensionsFeatureDepsAreValid(t *testing.T) {
 // TestEmbeddedExtensionsHasExpectedHarnesses verifies all launch harnesses
 // are represented. Catches accidental directory typos or empty harness dirs
 // (which embed silently skips).
+//
+// The expected set is derived from harness.Registry rather than a
+// hand-maintained literal: a harness registered with no catalogue
+// directory must fail this test, not slip through because someone forgot
+// to add it to a "want" list (see kimi-code's TST-05 finding).
 func TestEmbeddedExtensionsHasExpectedHarnesses(t *testing.T) {
 	got, err := extensions.Harnesses(ExtensionsFS)
 	if err != nil {
 		t.Fatalf("extensions.Harnesses: %v", err)
 	}
-	want := []string{"claude-code", "codex", "kimi-code", "opencode", "pi"}
+	if len(harness.Registry) == 0 {
+		t.Fatal("harness.Registry is empty — the harness/all side-effect import is missing")
+	}
 	gotSet := make(map[string]bool)
 	for _, h := range got {
 		gotSet[h] = true
 	}
-	for _, h := range want {
-		if !gotSet[h] {
-			t.Errorf("missing harness %q in embedded extensions (got: %v)", h, got)
+	for _, id := range harness.IDs() {
+		if !gotSet[id] {
+			t.Errorf("missing harness %q in embedded extensions (got: %v)", id, got)
 		}
 	}
 }

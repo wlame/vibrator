@@ -31,15 +31,29 @@ func TestEmbeddedExtensions_CountByHarness(t *testing.T) {
 	for _, e := range all {
 		counts[e.Harness]++
 	}
+
+	// Floors stay numeric — a registry-derived floor could only assert
+	// "at least one entry", which would not catch a drop from 39 to 2.
+	// What changes is the iteration: looping the REGISTRY means a
+	// registered harness with no floor is a failure, instead of being
+	// silently skipped as it was when this looped the map (which is how
+	// kimi-code went unchecked before).
 	floors := map[string]int{
 		"claude-code": 25,
 		"codex":       20,
 		"opencode":    15,
 		"pi":          25,
+		"kimi-code":   3,
 	}
-	for h, floor := range floors {
-		if counts[h] < floor {
-			t.Errorf("harness %q has %d entries, want >= %d", h, counts[h], floor)
+	for _, h := range harness.Registry {
+		id := h.ID()
+		floor, ok := floors[id]
+		if !ok {
+			t.Errorf("harness %q is registered but has no catalogue floor; add one", id)
+			continue
+		}
+		if counts[id] < floor {
+			t.Errorf("harness %q has %d entries, want >= %d", id, counts[id], floor)
 		}
 	}
 }

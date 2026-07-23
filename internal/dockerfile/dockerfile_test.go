@@ -525,8 +525,167 @@ func TestGeneratedDockerfileVerifiesEveryDownload(t *testing.T) {
 					t.Errorf("%s/%s: unpinned npm install: %s", h.ID(), p.ID, strings.TrimSpace(line))
 				}
 			}
+
+			assertEveryDownloadIsVerified(t, h.ID()+"/"+p.ID, got)
 		}
 	}
+}
+
+// exemptDownloadURLs are the two apt GPG-keyring fetches (Docker's and
+// GitHub CLI's official apt repos): trust-on-first-use is the vendor
+// -documented pattern for both — apt itself verifies every package it
+// subsequently installs against the fetched key, so hardcoding a checksum
+// for the key bytes would only move the trust problem one step earlier
+// without adding real protection. Exempted by exact URL match, not a broad
+// "contains gpg" rule, so a genuinely new unverified download that happens
+// to mention "gpg" still fails loudly.
+var exemptDownloadURLs = []string{
+	"https://download.docker.com/linux/ubuntu/gpg",
+	"https://cli.github.com/packages/githubcli-archive-keyring.gpg",
+}
+
+// assertEveryDownloadIsVerified is the assertion
+// TestGeneratedDockerfileVerifiesEveryDownload was missing: the existing
+// checks only rule out a downloaded script being piped straight into a
+// shell and an unpinned `npm install -g`. Neither one notices a `curl ... -o
+// file.tar.gz && tar -xzf ...` with no `sha256sum -c` anywhere — exactly the
+// shape trivy's install took in internal/feature/feature.go, and exactly
+// why it survived Task 5's original SEC-01/SEC-02 cleanup untouched.
+//
+// Walks every RUN instruction in the generated Dockerfile (both the
+// ordinary backslash-continued form and the heredoc form extensions use)
+// and requires that any RUN block containing a real curl/wget invocation —
+// not merely a mention of the words in an apt package list — also contains
+// `sha256sum -c` somewhere in that same block, unless every download in the
+// block is one of the two apt-keyring exemptions above.
+func assertEveryDownloadIsVerified(t *testing.T, label, dockerfile string) {
+	t.Helper()
+	for _, block := range extractRunBlocks(dockerfile) {
+		var invocations []string
+		for _, line := range strings.Split(block, "\n") {
+			if !invokesDownloadTool(line) || isExemptDownloadLine(line) {
+				continue
+			}
+			invocations = append(invocations, strings.TrimSpace(line))
+		}
+		if len(invocations) == 0 || strings.Contains(block, "sha256sum -c") {
+			continue
+		}
+		// Report the whole block, not just the matched curl/wget line: the
+		// invocation line alone (e.g. "curl -fsSL --retry 3 --retry-delay
+		// 5 \") rarely names what's being fetched — the URL and -o
+		// destination live on the following continuation lines. Printing
+		// the block lets a reader (or CI log) identify the offending
+		// download by its filename/URL at a glance.
+		t.Errorf("%s: unverified download — RUN block invokes curl/wget (%s) with no "+
+			"`sha256sum -c` anywhere in the block:\n%s", label, strings.Join(invocations, "; "), block)
+	}
+}
+
+// extractRunBlocks splits a generated Dockerfile into its individual RUN
+// instructions, each as the verbatim multi-line text of that instruction
+// (so callers can search within "the same RUN block"). Handles both forms
+// the generator emits:
+//   - backslash-continued: a RUN line and every subsequent line ending in
+//     `\`, up to and including the first line that doesn't;
+//   - heredoc: `RUN <<'DELIM'` through the line that is exactly `DELIM`
+//     (used by writeExtensions for extension install scripts).
+//
+// Non-RUN lines (COPY, ENV, comments, ...) are simply skipped — this test
+// only cares about what happens inside a RUN.
+func extractRunBlocks(dockerfile string) []string {
+	lines := strings.Split(dockerfile, "\n")
+	var blocks []string
+	for i := 0; i < len(lines); {
+		trimmed := strings.TrimSpace(lines[i])
+		if trimmed != "RUN" && !strings.HasPrefix(trimmed, "RUN ") && !strings.HasPrefix(trimmed, "RUN<<") {
+			i++
+			continue
+		}
+
+		if delim, ok := heredocDelimiter(trimmed); ok {
+			block := []string{lines[i]}
+			i++
+			for i < len(lines) {
+				block = append(block, lines[i])
+				done := strings.TrimSpace(lines[i]) == delim
+				i++
+				if done {
+					break
+				}
+			}
+			blocks = append(blocks, strings.Join(block, "\n"))
+			continue
+		}
+
+		block := []string{lines[i]}
+		for strings.HasSuffix(strings.TrimRight(lines[i], " \t"), `\`) && i+1 < len(lines) {
+			i++
+			block = append(block, lines[i])
+		}
+		i++
+		blocks = append(blocks, strings.Join(block, "\n"))
+	}
+	return blocks
+}
+
+// heredocDelimiter reports whether a (trimmed) RUN line opens a heredoc —
+// `RUN <<'DELIM'` or `RUN <<DELIM` — and if so returns DELIM with any
+// quoting stripped.
+func heredocDelimiter(trimmedRunLine string) (string, bool) {
+	rest := strings.TrimSpace(strings.TrimPrefix(trimmedRunLine, "RUN"))
+	if !strings.HasPrefix(rest, "<<") {
+		return "", false
+	}
+	delim := strings.Trim(strings.TrimPrefix(rest, "<<"), `'"`)
+	delim = strings.TrimSpace(delim)
+	return delim, delim != ""
+}
+
+// invokesDownloadTool reports whether line actually *runs* curl or wget, as
+// opposed to merely mentioning the word — e.g. the base stage's
+// `ca-certificates curl wget \` apt package list, which must NOT count.
+// A line invokes one of them when, after splitting on the shell operators
+// that can chain commands together on one Dockerfile line (&&, ||, |, ;),
+// some segment's leading word is exactly "curl" or "wget".
+func invokesDownloadTool(line string) bool {
+	trimmed := strings.TrimPrefix(strings.TrimSpace(line), "RUN ")
+	for _, segment := range splitShellSegments(trimmed) {
+		segment = strings.TrimSpace(segment)
+		if hasLeadingWord(segment, "curl") || hasLeadingWord(segment, "wget") {
+			return true
+		}
+	}
+	return false
+}
+
+// splitShellSegments splits a shell line on the operators that chain
+// separate commands together (&&, ||, |, ;). It's intentionally crude —
+// good enough for this generator's own output, not a general shell parser.
+func splitShellSegments(s string) []string {
+	replacer := strings.NewReplacer("&&", "\x00", "||", "\x00", "|", "\x00", ";", "\x00")
+	return strings.Split(replacer.Replace(s), "\x00")
+}
+
+// hasLeadingWord reports whether s starts with word as a whole token (not
+// as a prefix of a longer word, e.g. "curl" must not match "curl-config").
+func hasLeadingWord(s, word string) bool {
+	if !strings.HasPrefix(s, word) {
+		return false
+	}
+	rest := s[len(word):]
+	return rest == "" || rest[0] == ' ' || rest[0] == '\t'
+}
+
+// isExemptDownloadLine reports whether line's download target is one of
+// exemptDownloadURLs.
+func isExemptDownloadLine(line string) bool {
+	for _, u := range exemptDownloadURLs {
+		if strings.Contains(line, u) {
+			return true
+		}
+	}
+	return false
 }
 
 // linePipesToShell reports whether a single line contains a `| bash` or

@@ -1,0 +1,25 @@
+# codex: each default-on extension solo + the realistic full set.
+
+# ── solo: one default-on extension at a time (full profile) ──────────
+--harness=codex --profile=full --shell=zsh --extensions=serena
+--harness=codex --profile=full --shell=zsh --extensions=context7
+--harness=codex --profile=full --shell=zsh --extensions=fetch
+--harness=codex --profile=full --shell=zsh --extensions=github
+--harness=codex --profile=full --shell=zsh --extensions=codex-skills
+--harness=codex --profile=full --shell=zsh --extensions=agents-md-template
+--harness=codex --profile=full --shell=zsh --extensions=plugin-creator
+
+# ── solo on lighter profiles ─────────────────────────────────────────
+--harness=codex --profile=minimal --shell=zsh --extensions=serena
+--harness=codex --profile=backend --shell=zsh --extensions=postgres
+
+# ── combined: realistic defaults ─────────────────────────────────────
+--harness=codex --profile=full --shell=zsh --extensions=serena,context7,fetch,github,codex-skills,agents-md-template,plugin-creator
+
+# ── popular non-default add-ons ──────────────────────────────────────
+--harness=codex --profile=full --shell=zsh --extensions=playwright
+--harness=codex --profile=full --shell=zsh --extensions=postgres
+--harness=codex --profile=full --shell=zsh --extensions=sqlite
+--harness=codex --profile=full --shell=zsh --extensions=brave-search
+--harness=codex --profile=full --shell=zsh --extensions=cloudflare-workers
+--harness=codex --profile=full --shell=zsh --extensions=docker-toolkit

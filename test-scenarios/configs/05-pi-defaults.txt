@@ -1,0 +1,37 @@
+# pi: each default-on extension solo + the realistic full set.
+# Pi has the largest extension catalogue — many entries are heavy
+# (profile-* recipes pull multiple npm installs) and prone to network
+# flakes. Profile recipes get their own file (07-pi-profile-recipes.txt).
+
+# ── solo defaults ────────────────────────────────────────────────────
+--harness=pi --profile=full --shell=zsh --extensions=pi-mcp-adapter
+--harness=pi --profile=full --shell=zsh --extensions=pi-subagents
+--harness=pi --profile=full --shell=zsh --extensions=mcp-serena
+--harness=pi --profile=full --shell=zsh --extensions=mcp-context7
+--harness=pi --profile=full --shell=zsh --extensions=mcp-fetch
+--harness=pi --profile=full --shell=zsh --extensions=provider-anthropic
+
+# ── solo on lighter profiles ─────────────────────────────────────────
+--harness=pi --profile=minimal --shell=zsh --extensions=pi-mcp-adapter
+--harness=pi --profile=backend --shell=zsh --extensions=mcp-postgres
+--harness=pi --profile=frontend --shell=zsh --extensions=mcp-playwright
+
+# ── combined: realistic defaults ─────────────────────────────────────
+--harness=pi --profile=full --shell=zsh --extensions=pi-mcp-adapter,pi-subagents,mcp-serena,mcp-context7,mcp-fetch,provider-anthropic
+
+# ── popular non-default add-ons ──────────────────────────────────────
+--harness=pi --profile=full --shell=zsh --extensions=pi-skills
+--harness=pi --profile=full --shell=zsh --extensions=pi-hooks
+--harness=pi --profile=full --shell=zsh --extensions=mcp-github
+--harness=pi --profile=full --shell=zsh --extensions=mcp-postgres
+--harness=pi --profile=full --shell=zsh --extensions=mcp-playwright
+--harness=pi --profile=full --shell=zsh --extensions=provider-openai
+--harness=pi --profile=full --shell=zsh --extensions=provider-gemini
+--harness=pi --profile=full --shell=zsh --extensions=provider-openrouter
+--harness=pi --profile=full --shell=zsh --extensions=provider-deepseek
+--harness=pi --profile=full --shell=zsh --extensions=provider-ollama-local
+--harness=pi --profile=full --shell=zsh --extensions=oh-my-pi
+--harness=pi --profile=full --shell=zsh --extensions=gondolin-sandbox
+--harness=pi --profile=full --shell=zsh --extensions=local-model-via-lmstudio
+--harness=pi --profile=full --shell=zsh --extensions=theme-dracula
+--harness=pi --profile=full --shell=zsh --extensions=prompt-template-tdd

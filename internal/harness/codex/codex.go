@@ -1,7 +1,12 @@
 // Package codex implements the OpenAI Codex harness.
 package codex
 
-import "github.com/wlame/vibrator/internal/harness"
+import (
+	"fmt"
+
+	"github.com/wlame/vibrator/internal/harness"
+	"github.com/wlame/vibrator/internal/pinned"
+)
 
 const ID = "codex"
 
@@ -14,9 +19,15 @@ func (codex) Name() string { return "OpenAI Codex" }
 
 func (codex) Dockerfile() string {
 	// @openai/codex installs the `codex` binary into /usr/local/bin via the
-	// standard npm -g layout. RequiredFeatures pulls in node.
-	return `RUN npm install -g @openai/codex \
- && codex --version`
+	// standard npm -g layout. RequiredFeatures pulls in node. npm verifies
+	// package integrity against the registry itself, so an exact version
+	// spec (from internal/pinned) is sufficient — no separate checksum.
+	d, ok := pinned.ByName("@openai/codex")
+	if !ok {
+		panic("pinned: @openai/codex missing from the dependency table")
+	}
+	return fmt.Sprintf(`RUN npm install -g %s \
+ && codex --version`, d.NPMSpec())
 }
 
 func (codex) AuthEnvVars() []string {

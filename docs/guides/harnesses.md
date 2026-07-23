@@ -31,8 +31,8 @@ launches your shell instead. Update the agent in place with
 
 ## Claude Code { #claude-code }
 
-Anthropic's Claude Code. Installed via the official `claude.ai/install.sh` script and
-symlinked into `/usr/local/bin/claude`.
+Anthropic's Claude Code. Installed via a direct binary download, verified
+against a checksum pinned at build time, and symlinked into `/usr/local/bin/claude`.
 
 - **Auth env vars:** `CLAUDE_CODE_OAUTH_TOKEN` (preferred), `ANTHROPIC_API_KEY` (fallback).
   See [Authentication](authentication.md), including `vibrate --login` for the OAuth flow.

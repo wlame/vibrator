@@ -12,6 +12,7 @@ import (
 	"github.com/wlame/vibrator/internal/feature"
 	"github.com/wlame/vibrator/internal/harness"
 	_ "github.com/wlame/vibrator/internal/harness/all" // register built-in harnesses
+	"github.com/wlame/vibrator/internal/profile"
 )
 
 // updateGolden lets `go test -update` rewrite the expected golden files
@@ -98,7 +99,8 @@ func TestGenerate_ContainsExpectedSections(t *testing.T) {
 	mustContain(t, s, "FROM features AS harness")
 	mustContain(t, s, "FROM harness AS extensions")
 	mustContain(t, s, "FROM extensions AS runtime")
-	mustContain(t, s, "https://claude.ai/install.sh")
+	mustContain(t, s, "downloads.claude.ai/claude-code-releases")
+	mustContain(t, s, "sha256sum -c -")
 	mustContain(t, s, "CMD [\"/usr/local/bin/claude-exec\", \"/bin/zsh\"]")
 	mustContain(t, s, "LABEL vibrator.harness=\"claude-code\"")
 	// htop, the docker CLI, and the latest git are baked into the base for
@@ -471,6 +473,84 @@ func TestGolden(t *testing.T) {
 	}
 }
 
+// Every generated Dockerfile must verify what it downloads. This is the
+// regression test for SEC-01/SEC-02: a `curl | bash` or an unverified
+// tarball anywhere in the generated output fails the build.
+//
+// Profile alone doesn't gate any output — Spec.Features does (see
+// writeFeaturesStage's `len(spec.Features) == 0` check) — so this must
+// resolve each profile's actual feature set via profile.Resolve and pass
+// the result as Spec.Features. A spec with Profile set but Features left
+// nil silently generates a Dockerfile with NO feature blocks at all,
+// which made an earlier version of this test pass green while
+// audit-toolkit's trufflehog install (only reachable through the
+// backend/full profiles) piped an unverified script to a shell.
+func TestGeneratedDockerfileVerifiesEveryDownload(t *testing.T) {
+	for _, p := range profile.All {
+		result, err := p.Resolve(nil, nil)
+		if err != nil {
+			t.Fatalf("profile %s: Resolve: %v", p.ID, err)
+		}
+		features := make([]feature.Feature, 0, len(result.Enabled))
+		for _, id := range result.Enabled {
+			f, ok := feature.ByID(id)
+			if !ok {
+				t.Fatalf("profile %s: resolved feature %q not in the feature registry", p.ID, id)
+			}
+			features = append(features, f)
+		}
+
+		for _, h := range harness.Registry {
+			spec := dockerfile.Spec{
+				Harness:  h,
+				Shell:    "zsh",
+				Profile:  p.ID,
+				Features: features,
+			}
+			out, err := dockerfile.Generate(spec)
+			if err != nil {
+				t.Fatalf("Generate(%s, profile=%s): %v", h.ID(), p.ID, err)
+			}
+			got := string(out)
+
+			for _, line := range strings.Split(got, "\n") {
+				if linePipesToShell(line) {
+					t.Errorf("%s/%s: generated Dockerfile pipes a downloaded script to a shell: %s",
+						h.ID(), p.ID, strings.TrimSpace(line))
+				}
+				if !strings.Contains(line, "npm install -g") {
+					continue
+				}
+				if strings.Contains(line, "@latest") {
+					t.Errorf("%s/%s: unpinned npm install: %s", h.ID(), p.ID, strings.TrimSpace(line))
+				}
+			}
+		}
+	}
+}
+
+// linePipesToShell reports whether a single line contains a `| bash` or
+// `| sh` pipeline — a downloaded script executed unverified.
+//
+// A plain strings.Contains(line, "| sh") false-positives on the very fix
+// this test guards: `echo "$SUM  file" | sha256sum -c -` legitimately
+// contains "sh" as a substring of "sha256sum". Tokenizing the line and
+// requiring "sh"/"bash" to be a standalone word right after a "|" token
+// avoids that collision while still catching `| sh -s -- ...` (the
+// trufflehog-style pattern) and `| bash`.
+func linePipesToShell(line string) bool {
+	fields := strings.Fields(line)
+	for i, tok := range fields {
+		if tok != "|" || i+1 >= len(fields) {
+			continue
+		}
+		if next := fields[i+1]; next == "sh" || next == "bash" {
+			return true
+		}
+	}
+	return false
+}
+
 func mustContain(t *testing.T, haystack, needle string) {
 	t.Helper()
 	if !strings.Contains(haystack, needle) {
@@ -779,10 +859,10 @@ func TestGenerate_JustInBaseStage(t *testing.T) {
 				t.Fatal(err)
 			}
 			s := string(out)
-			if !strings.Contains(s, `JUST_VERSION="1.56.0"`) {
+			if !strings.Contains(s, "just-1.56.0-") {
 				t.Error("base stage missing the pinned just install")
 			}
-			if !strings.Contains(s, "github.com/casey/just/releases/download") {
+			if !strings.Contains(s, "github.com/casey/just/releases/download/1.56.0/") {
 				t.Error("just must install from the pinned casey/just release")
 			}
 		})

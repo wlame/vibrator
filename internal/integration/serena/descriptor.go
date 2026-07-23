@@ -135,11 +135,14 @@ func (p *processRuntime) Start(_ context.Context) error {
 	if state.Status == StatusRunning {
 		return nil
 	}
-	// Pre-check uvx availability — gives a clearer error than the
-	// exec failure inside Start().
+	// Pre-check uvx availability — gives a clearer error than the exec
+	// failure inside Start(). This checks the HOST's PATH: this runtime
+	// spawns Serena as a host-side background process, not inside the
+	// container — the container's own uv is installed checksum-verified
+	// in the base stage (see internal/dockerfile).
 	if _, err := exec.LookPath("uvx"); err != nil {
-		return fmt.Errorf("uvx not found on PATH (install uv: " +
-			"curl -LsSf https://astral.sh/uv/install.sh | sh)")
+		return fmt.Errorf("uvx not found on PATH — install uv " +
+			"(see https://docs.astral.sh/uv/getting-started/installation/)")
 	}
 	_, err = Start(p.port)
 	return err

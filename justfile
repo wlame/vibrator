@@ -330,3 +330,11 @@ versions:
     @echo "just:     $(just --version)"
     @echo "go:       $({{go}} version)"
     @echo "vibrator: {{version}}"
+
+# Report when a pinned dependency (internal/pinned) has a newer upstream
+# release. Read-only: it never edits the table. Bumping a version is a
+# deliberate follow-up commit that must also re-derive the checksum from
+# upstream in the same commit — see the "BUMPING A VERSION" comment at
+# the top of internal/pinned/deps.go.
+pinned-check:
+    {{go}} run ./internal/pinned/cmd/pinned-check

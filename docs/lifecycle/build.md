@@ -114,9 +114,9 @@ WORKDIR /home/${USERNAME}
 
 !!! info "Why everything before the USER switch runs as root"
     System package installs and multi-stage copies need root. After the switch, the
-    harness and extension installs run as *you* — so `claude.ai/install.sh` lands in
-    `~/.local/bin`, plugins write to `~/.claude/`, and there's no unreadable-`/root`
-    traversal problem at runtime.
+    harness and extension installs run as *you* — so the claude-code binary download
+    lands in `~/.local/bin`, plugins write to `~/.claude/`, and there's no
+    unreadable-`/root` traversal problem at runtime.
 
 Immediately after the switch, the install-destination env vars are **overridden** to
 user-writable paths (this is critical — they persist from Stage 1, where they pointed at
@@ -133,8 +133,8 @@ ENV PATH=/home/${USERNAME}/.npm-global/bin:/home/${USERNAME}/.local/bin:/usr/loc
 `FROM features AS harness`. Installs the selected [harness](../guides/harnesses.md) binary
 by emitting its install fragment. Examples:
 
-- **claude-code** — `curl -fsSL https://claude.ai/install.sh | bash`, then symlink into
-  `/usr/local/bin/claude`.
+- **claude-code** — direct binary download verified against a checksum pinned at build
+  time (see `internal/pinned`), then symlink into `/usr/local/bin/claude`.
 - **codex** — `npm install -g @openai/codex` (requires the `node` feature).
 - **opencode** — architecture-aware download of the prebuilt binary from GitHub Releases.
 - **pi** — `npm install -g @earendil-works/pi-coding-agent@0.80.6` (requires `node`).

@@ -16,7 +16,70 @@ package feature
 import (
 	"fmt"
 	"sort"
+
+	"github.com/wlame/vibrator/internal/pinned"
 )
+
+// mustNPMSpec resolves a pinned npm dependency's `name@version` spec.
+// Panics if the dependency is missing from the table — a package-init-time
+// failure that surfaces immediately rather than baking an unpinned
+// `npm install -g` into a generated Dockerfile.
+func mustNPMSpec(name string) string {
+	d, ok := pinned.ByName(name)
+	if !ok {
+		panic(fmt.Sprintf("feature: pinned npm dependency %q missing from the table", name))
+	}
+	return d.NPMSpec()
+}
+
+// mustPyPISpec resolves a pinned PyPI dependency's `name==version` spec.
+// Same fail-loud reasoning as mustNPMSpec.
+func mustPyPISpec(name string) string {
+	d, ok := pinned.ByName(name)
+	if !ok {
+		panic(fmt.Sprintf("feature: pinned PyPI dependency %q missing from the table", name))
+	}
+	return d.PyPISpec()
+}
+
+// mustFetchVerifyBlock renders a download-verify shell fragment for a
+// pinned KindArchive/KindBinary dependency: resolve the architecture,
+// select the matching hardcoded checksum, curl the asset to destPath, and
+// pipe it into `sha256sum -c -` so a mismatch fails the RUN (and so the
+// layer, and so the build) rather than silently shipping a tampered
+// binary. The caller appends its own extraction (tar) or activation
+// (chmod) command(s) and terminates the RUN; the fragment ends with
+// `&& \` for exactly that purpose.
+//
+// archAmd64Val / archArm64Val are the strings substituted into
+// d.URLTemplate's %[2]s slot per architecture. Usually "amd64"/"arm64",
+// but not always — gitleaks's release assets use "x64" for what every
+// other tool in this table calls "amd64".
+//
+// This mirrors dockerfile.ArchiveFetchBlock's shape. internal/feature
+// can't import internal/dockerfile to reuse it directly: dockerfile
+// already imports feature (it walks Spec.Features to emit fragments), and
+// Go disallows the import cycle that would create.
+func mustFetchVerifyBlock(depName, archAmd64Val, archArm64Val, destPath string) string {
+	d, ok := pinned.ByName(depName)
+	if !ok {
+		panic(fmt.Sprintf("feature: pinned dependency %q missing from the table", depName))
+	}
+	amd, amdOK := d.Checksum("amd64")
+	arm, armOK := d.Checksum("arm64")
+	if !amdOK || !armOK {
+		panic(fmt.Sprintf("feature: pinned dependency %q missing a checksum for amd64 and/or arm64", depName))
+	}
+
+	urlAmd := fmt.Sprintf(d.URLTemplate, d.Version, archAmd64Val)
+	urlArm := fmt.Sprintf(d.URLTemplate, d.Version, archArm64Val)
+
+	return fmt.Sprintf(`ARCH=$(dpkg --print-architecture) && \
+    if [ "$ARCH" = "amd64" ]; then URL=%[1]q; SUM=%[2]q; else URL=%[3]q; SUM=%[4]q; fi && \
+    curl -fsSL --retry 3 --retry-delay 5 "$URL" -o %[5]s && \
+    echo "${SUM}  %[5]s" | sha256sum -c - && \
+`, urlAmd, amd, urlArm, arm, destPath)
+}
 
 // Feature is a single image capability layer. Identified by ID; the rest is
 // documentation, image-sizing hints, and the Dockerfile fragment emitted by
@@ -46,12 +109,9 @@ var Registry = []Feature{
 		Name:        "Python 3.13",
 		Description: "Python 3.13 via uv; pulls a pre-built CPython from python-build-standalone.",
 		SizeMB:      100,
-		Dockerfile: `# uv (Python package manager) is the installer for Python itself.
-# Install it system-wide so later RUN steps in features that depend on
-# Python ("uv tool install ...") all share the same uv binary.
-RUN curl -LsSf --retry 3 --retry-delay 5 --retry-all-errors https://astral.sh/uv/install.sh \
-      | UV_INSTALL_DIR=/usr/local/bin sh \
- && uv --version
+		Dockerfile: `# uv (Python package manager and installer) is already installed,
+# checksum-verified, in the base stage — this feature just drives it to
+# install the Python interpreter itself.
 # Pre-create UV_PYTHON_INSTALL_DIR with 0755 so the unprivileged user
 # (created in Stage 2 end) can traverse it to reach the python binary.
 # Without this, ` + "`uv python find 3.13`" + ` returns a path under /root/...
@@ -105,7 +165,7 @@ RUN ln -sf /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
       libatk1.0-0 libatk-bridge2.0-0 libatspi2.0-0 libcups2 libpangocairo-1.0-0 \
       libpango-1.0-0 libcairo2 libasound2-data libasound2t64 \
  && rm -rf /var/lib/apt/lists/*
-RUN npm install -g @playwright/mcp \
+RUN npm install -g ` + mustNPMSpec("@playwright/mcp") + ` \
  && npx --yes playwright install chromium --with-deps || true`,
 	},
 	{
@@ -149,30 +209,26 @@ RUN ARCH=$(dpkg --print-architecture) && \
     tar -xzf trivy.tar.gz trivy && \
     mv trivy /usr/local/bin/ && chmod +x /usr/local/bin/trivy && \
     rm trivy.tar.gz
-# syft + grype
-RUN ARCH=$(dpkg --print-architecture) && \
-    SYFT_VERSION="1.44.0" && GRYPE_VERSION="0.111.1" && \
-    curl -fsSL "https://github.com/anchore/syft/releases/download/v${SYFT_VERSION}/syft_${SYFT_VERSION}_linux_${ARCH}.tar.gz" \
-      -o syft.tar.gz && tar -xzf syft.tar.gz syft && mv syft /usr/local/bin/ && rm syft.tar.gz && \
-    curl -fsSL "https://github.com/anchore/grype/releases/download/v${GRYPE_VERSION}/grype_${GRYPE_VERSION}_linux_${ARCH}.tar.gz" \
-      -o grype.tar.gz && tar -xzf grype.tar.gz grype && mv grype /usr/local/bin/ && rm grype.tar.gz
-# gitleaks + trufflehog + osv-scanner
-RUN ARCH=$(dpkg --print-architecture) && \
-    GITLEAKS_VERSION="8.30.1" && \
-    if [ "$ARCH" = "amd64" ]; then GL_ARCH="x64"; else GL_ARCH="arm64"; fi && \
-    curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_${GL_ARCH}.tar.gz" \
-      -o gitleaks.tar.gz && tar -xzf gitleaks.tar.gz gitleaks && mv gitleaks /usr/local/bin/ && rm gitleaks.tar.gz && \
-    curl -sSfL https://raw.githubusercontent.com/trufflesecurity/trufflehog/main/scripts/install.sh \
-      | sh -s -- -b /usr/local/bin && \
-    OSV_VERSION="2.3.6" && \
-    curl -fsSL "https://github.com/google/osv-scanner/releases/download/v${OSV_VERSION}/osv-scanner_linux_${ARCH}" \
-      -o /usr/local/bin/osv-scanner && chmod +x /usr/local/bin/osv-scanner
+# syft + grype. Downloads verified against a hardcoded checksum (see
+# internal/pinned) before extraction.
+RUN ` + mustFetchVerifyBlock("syft", "amd64", "arm64", "/tmp/syft.tar.gz") + `    tar -xzf /tmp/syft.tar.gz -C /tmp syft && mv /tmp/syft /usr/local/bin/ && rm /tmp/syft.tar.gz && \
+    ` + mustFetchVerifyBlock("grype", "amd64", "arm64", "/tmp/grype.tar.gz") + `    tar -xzf /tmp/grype.tar.gz -C /tmp grype && mv /tmp/grype /usr/local/bin/ && rm /tmp/grype.tar.gz
+# gitleaks + trufflehog + osv-scanner. Downloads verified against a
+# hardcoded checksum before extraction/activation. trufflehog previously
+# piped a script fetched from a mutable branch URL
+# (raw.githubusercontent.com/.../main/scripts/install.sh) directly into a
+# shell — replaced entirely with a tagged, checksum-verified release
+# tarball. gitleaks' release assets name the amd64 build "x64", not
+# "amd64" like every other tool here.
+RUN ` + mustFetchVerifyBlock("gitleaks", "x64", "arm64", "/tmp/gitleaks.tar.gz") + `    tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks && mv /tmp/gitleaks /usr/local/bin/ && rm /tmp/gitleaks.tar.gz && \
+    ` + mustFetchVerifyBlock("trufflehog", "amd64", "arm64", "/tmp/trufflehog.tar.gz") + `    tar -xzf /tmp/trufflehog.tar.gz -C /tmp trufflehog && mv /tmp/trufflehog /usr/local/bin/ && rm /tmp/trufflehog.tar.gz && \
+    ` + mustFetchVerifyBlock("osv-scanner", "amd64", "arm64", "/usr/local/bin/osv-scanner") + `    chmod +x /usr/local/bin/osv-scanner
 # Python-based audit tools via uv (shared venvs in ~/.local/bin)
-RUN uv tool install semgrep \
- && uv tool install bandit \
- && uv tool install pip-audit \
- && uv tool install detect-secrets \
- && uv tool install checkov`,
+RUN uv tool install ` + mustPyPISpec("semgrep") + ` \
+ && uv tool install ` + mustPyPISpec("bandit") + ` \
+ && uv tool install ` + mustPyPISpec("pip-audit") + ` \
+ && uv tool install ` + mustPyPISpec("detect-secrets") + ` \
+ && uv tool install ` + mustPyPISpec("checkov"),
 	},
 	{
 		ID:          "codex-cli",
@@ -180,7 +236,7 @@ RUN uv tool install semgrep \
 		Description: "Codex binary for cross-model code review (used by /planning:exec).",
 		SizeMB:      30,
 		Deps:        []string{"node"},
-		Dockerfile:  `RUN npm install -g @openai/codex && codex --version`,
+		Dockerfile:  `RUN npm install -g ` + mustNPMSpec("@openai/codex") + ` && codex --version`,
 	},
 	{
 		ID:          "ralphex",
@@ -203,7 +259,7 @@ RUN uv tool install semgrep \
 		Description: "aider-chat via uv tool install. Opt-in — not part of any default profile.",
 		SizeMB:      80,
 		Deps:        []string{"python"},
-		Dockerfile:  `RUN uv tool install aider-chat`,
+		Dockerfile:  `RUN uv tool install ` + mustPyPISpec("aider-chat"),
 	},
 }
 

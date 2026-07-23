@@ -101,8 +101,10 @@ With `VIBRATOR_VERBOSE=1`, `claude-exec` prints `serena: switched to http transp
 
 **"uvx not found" inside the container**
 
-- The local fallback needs `uvx` on PATH. With `profile=minimal` (no Python feature),
-  install uv: `curl -LsSf https://astral.sh/uv/install.sh | sh`.
+- `uv` (and `uvx`) is installed, checksum-verified, in every image's base stage
+  regardless of profile or features — see [Build](../lifecycle/build.md) — so this
+  should not happen on a current image. If it does, the image predates that change;
+  rebuild it.
 
 **Switching transports without rebuilding**
 

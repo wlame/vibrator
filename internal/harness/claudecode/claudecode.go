@@ -2,9 +2,11 @@
 package claudecode
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/wlame/vibrator/internal/harness"
+	"github.com/wlame/vibrator/internal/pinned"
 )
 
 // ID is exported so other packages can refer to "the claude-code harness"
@@ -20,18 +22,37 @@ func (claudeCode) ID() string   { return ID }
 func (claudeCode) Name() string { return "Claude Code" }
 
 func (claudeCode) Dockerfile() string {
+	d, ok := pinned.ByName("claude-code")
+	if !ok {
+		panic("pinned: claude-code missing from the dependency table")
+	}
+	amd, _ := d.Checksum("amd64")
+	arm, _ := d.Checksum("arm64")
+
 	// Stage 3 runs as the unprivileged user (USER switched at end of
-	// Stage 2), so install.sh's $HOME-based default puts claude in
-	// /home/$USERNAME/.local/bin/claude — owned by that user, no /root
-	// traversal needed.
+	// Stage 2), so the download lands in /home/$USERNAME/.local/bin/claude
+	// — owned by that user, no /root traversal needed.
+	//
+	// Downloads the release binary directly and verifies it against a
+	// checksum hardcoded at pin time (see internal/pinned). The upstream
+	// install.sh does verify what it downloads, but its own bytes arrived
+	// unverified over a piped curl-to-bash — that was the actual hole. No
+	// script is executed here at all.
 	//
 	// The sudo'd symlink into /usr/local/bin keeps claude on PATH for
 	// every user/session (useful for root sub-invocations and for
 	// scripts that don't source the user's shell rc). NOPASSWD sudo is
 	// granted to the user in the user-creation block.
-	return `RUN curl -fsSL --retry 3 --retry-delay 5 https://claude.ai/install.sh | bash \
- && sudo ln -sf "$HOME/.local/bin/claude" /usr/local/bin/claude \
- && claude --version`
+	return fmt.Sprintf(`RUN ARCH=$(dpkg --print-architecture) && \
+    if [ "$ARCH" = "amd64" ]; then PLAT="linux-x64"; SUM=%[2]q; else PLAT="linux-arm64"; SUM=%[3]q; fi && \
+    mkdir -p "$HOME/.local/bin" && \
+    curl -fsSL --retry 3 --retry-delay 5 \
+      "https://downloads.claude.ai/claude-code-releases/%[1]s/${PLAT}/claude" \
+      -o "$HOME/.local/bin/claude" && \
+    echo "${SUM}  $HOME/.local/bin/claude" | sha256sum -c - && \
+    chmod 0755 "$HOME/.local/bin/claude" && \
+    sudo ln -sf "$HOME/.local/bin/claude" /usr/local/bin/claude && \
+    claude --version`, d.Version, amd, arm)
 }
 
 func (claudeCode) AuthEnvVars() []string {
@@ -152,10 +173,10 @@ func (claudeCode) ExtraDirArgs(dirs []string) []string {
 	return args
 }
 
-// UpdateCommand returns the argv for upgrading Claude Code in place.
-// The official installer (`claude.ai/install.sh` — see Dockerfile)
-// ships a built-in `claude update` that re-downloads the latest
-// release into `~/.local/bin/claude`.
+// UpdateCommand returns the argv for upgrading Claude Code in place. The
+// `claude` binary (installed via a checksum-verified direct download — see
+// Dockerfile) ships a built-in `claude update` that re-downloads the
+// latest release into `~/.local/bin/claude`.
 func (claudeCode) UpdateCommand() []string { return []string{"claude", "update"} }
 
 // PermissionBypassArgs returns Claude Code's skip-approvals flag. The

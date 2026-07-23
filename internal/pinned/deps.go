@@ -12,6 +12,11 @@ package pinned
 //	just        <release>/SHA256SUMS
 //	uv          <release>/uv-<triple>.tar.gz.sha256
 //	claude-code downloads.claude.ai/claude-code-releases/<v>/manifest.json
+//	syft        <release>/syft_<v>_checksums.txt
+//	grype       <release>/grype_<v>_checksums.txt
+//	gitleaks    <release>/gitleaks_<v>_checksums.txt
+//	osv-scanner <release>/osv-scanner_<v>_SHA256SUMS
+//	trufflehog  <release>/trufflehog_<v>_checksums.txt
 var deps = []Dep{
 	{
 		// arm64 uses the gnu triple: upstream publishes no aarch64 musl
@@ -71,4 +76,72 @@ var deps = []Dep{
 	{Name: "pip-audit", Version: "2.10.1", Kind: KindPyPI},
 	{Name: "detect-secrets", Version: "1.5.0", Kind: KindPyPI},
 	{Name: "checkov", Version: "3.3.8", Kind: KindPyPI},
+	{Name: "aider-chat", Version: "0.86.2", Kind: KindPyPI},
+
+	// audit-toolkit feature (internal/feature.go): these five were the
+	// SEC-01/SEC-02 gap the rest of this table's dependencies didn't
+	// cover — four downloaded a version-pinned tarball/binary with no
+	// checksum verification, and trufflehog piped a script fetched from a
+	// mutable branch URL (raw.githubusercontent.com/.../main/...) straight
+	// into `sh`. All five now go through the same download-verify pattern
+	// as ripgrep/just/uv/claude-code above.
+	{
+		Name:        "syft",
+		Version:     "1.44.0",
+		Kind:        KindArchive,
+		URLTemplate: "https://github.com/anchore/syft/releases/download/v%[1]s/syft_%[1]s_linux_%[2]s.tar.gz",
+		Checksums: map[string]string{
+			"amd64": "0e91737aee2b5baf1d255b959630194a302335d848ff97bb07921eb6205b5f5a",
+			"arm64": "6f6cdcdc695721d91ce756e3b5bc3e3416599c464101f5e32e9c3f33054ee6d9",
+		},
+	},
+	{
+		Name:        "grype",
+		Version:     "0.111.1",
+		Kind:        KindArchive,
+		URLTemplate: "https://github.com/anchore/grype/releases/download/v%[1]s/grype_%[1]s_linux_%[2]s.tar.gz",
+		Checksums: map[string]string{
+			"amd64": "2bc0bc60f1f4e10b0429f5e84517ec4cf0d769d2ef66875c64fc6640e136fd8f",
+			"arm64": "ba126117fbe14ad9797a3080812f4398742dfad91208c87ce8d44717f6e1fbc5",
+		},
+	},
+	{
+		// arm64's checksum is (deliberately) the same asset naming quirk
+		// as amd64: upstream calls the amd64 asset "x64", not "amd64" —
+		// the %[2]s value passed at the call site must be "x64" for amd64
+		// and "arm64" for arm64, not the raw dpkg architecture string.
+		Name:        "gitleaks",
+		Version:     "8.30.1",
+		Kind:        KindArchive,
+		URLTemplate: "https://github.com/gitleaks/gitleaks/releases/download/v%[1]s/gitleaks_%[1]s_linux_%[2]s.tar.gz",
+		Checksums: map[string]string{
+			"amd64": "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb",
+			"arm64": "e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080",
+		},
+	},
+	{
+		// Bare executable — no tarball, nothing to extract.
+		Name:        "osv-scanner",
+		Version:     "2.3.6",
+		Kind:        KindBinary,
+		URLTemplate: "https://github.com/google/osv-scanner/releases/download/v%[1]s/osv-scanner_linux_%[2]s",
+		Checksums: map[string]string{
+			"amd64": "f689e183ef0d573d2459738aae457d411a26241ae58b5088de1af288b3355604",
+			"arm64": "e6ab0955cc906f308704575a608d28e55068d00c7fa7f47797131c89b30c0373",
+		},
+	},
+	{
+		// Replaces `curl -sSfL raw.githubusercontent.com/.../main/scripts/install.sh
+		// | sh -s -- -b /usr/local/bin` — a piped script fetched from a
+		// mutable branch ref, the actual SEC-01/SEC-02 finding. A tagged
+		// release tarball, checksum-verified, replaces it entirely.
+		Name:        "trufflehog",
+		Version:     "3.96.0",
+		Kind:        KindArchive,
+		URLTemplate: "https://github.com/trufflesecurity/trufflehog/releases/download/v%[1]s/trufflehog_%[1]s_linux_%[2]s.tar.gz",
+		Checksums: map[string]string{
+			"amd64": "7105f1cd6577f058a9e39d0578f1a99c8a1e481e4d3512cd8a09acfe22a0fdc0",
+			"arm64": "50acd4c7a3b8ebfe5083d8350956057030c44be3515dedd55b45263495c490b2",
+		},
+	},
 }

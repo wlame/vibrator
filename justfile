@@ -41,6 +41,11 @@ ldflags := "-s -w -X " + pkg + "/internal/cli.Version=" + version
 # Windows users run the linux/amd64 binary under WSL2.
 platforms := "linux/amd64 linux/arm64 darwin/amd64 darwin/arm64"
 
+# Minimum total statement coverage. Ratchet UP as coverage improves; never
+# down. Set to the measured floor, not an aspirational target — a gate that
+# cannot pass gets disabled, which is how coverage stopped being enforced.
+coverage_min := "51"
+
 # --- Recipes ---
 
 # Default recipe — show the list of recipes when `just` is invoked bare.
@@ -81,6 +86,18 @@ test:
 test-cover:
     {{go}} test -race -timeout=60s -coverprofile=coverage.out ./...
     @echo "Coverage profile: coverage.out (use 'go tool cover -html=coverage.out')"
+
+# Run tests with coverage and fail below coverage_min.
+cover:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    {{go}} test -race -timeout=60s -coverprofile=coverage.out ./...
+    total=$({{go}} tool cover -func=coverage.out | awk '/^total:/ {gsub(/%/,"",$3); print $3}')
+    echo "Total coverage: ${total}% (minimum {{coverage_min}}%)"
+    if awk "BEGIN {exit !($total < {{coverage_min}})}"; then
+      echo "error: coverage ${total}% is below the {{coverage_min}}% minimum." >&2
+      exit 1
+    fi
 
 # Run gofmt -w on the tree
 fmt:

@@ -31,8 +31,8 @@ jobs:
       - name: just vet
         run: just vet
 
-      - name: just test
-        run: just test
+      - name: just cover
+        run: just cover
 
   lint:
     name: Lint

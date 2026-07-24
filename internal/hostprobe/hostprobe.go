@@ -84,7 +84,7 @@ type Detected struct {
 // genuine failures (e.g., a config file exists but won't parse).
 type Prober interface {
 	// HarnessID is the harness identifier used in the registry, matching
-	// the corresponding entry in internal/harness.Registry.
+	// the ID of one of the harnesses returned by internal/harness.All().
 	HarnessID() string
 
 	// Probe runs the host scan. homeBase is $HOME (or a test fake).

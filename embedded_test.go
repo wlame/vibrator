@@ -43,7 +43,7 @@ func TestEmbeddedExtensionsFeatureDepsAreValid(t *testing.T) {
 // are represented. Catches accidental directory typos or empty harness dirs
 // (which embed silently skips).
 //
-// The expected set is derived from harness.Registry rather than a
+// The expected set is derived from harness.All() rather than a
 // hand-maintained literal: a harness registered with no catalogue
 // directory must fail this test, not slip through because someone forgot
 // to add it to a "want" list (see kimi-code's TST-05 finding).
@@ -52,8 +52,8 @@ func TestEmbeddedExtensionsHasExpectedHarnesses(t *testing.T) {
 	if err != nil {
 		t.Fatalf("extensions.Harnesses: %v", err)
 	}
-	if len(harness.Registry) == 0 {
-		t.Fatal("harness.Registry is empty — the harness/all side-effect import is missing")
+	if len(harness.All()) == 0 {
+		t.Fatal("harness.All() is empty — the harness/all side-effect import is missing")
 	}
 	gotSet := make(map[string]bool)
 	for _, h := range got {

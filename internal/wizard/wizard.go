@@ -295,8 +295,9 @@ func buildCoreGroups(pin *config.Pin, steps Steps) []*huh.Group {
 	if steps.Harness {
 		// Build harness options from the registry so the wizard stays in
 		// sync with whatever harnesses are linked into this build.
-		opts := make([]huh.Option[string], 0, len(harness.Registry))
-		for _, h := range harness.Registry {
+		harnesses := harness.All()
+		opts := make([]huh.Option[string], 0, len(harnesses))
+		for _, h := range harnesses {
 			opts = append(opts, huh.NewOption(h.Name()+" ("+h.ID()+")", h.ID()))
 		}
 		groups = append(groups, huh.NewGroup(

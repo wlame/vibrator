@@ -30,7 +30,7 @@ func TestRegistry_HasBuiltins(t *testing.T) {
 
 func TestRegistry_NoDuplicates(t *testing.T) {
 	seen := make(map[string]int)
-	for _, h := range harness.Registry {
+	for _, h := range harness.All() {
 		seen[h.ID()]++
 		if seen[h.ID()] > 1 {
 			t.Errorf("duplicate harness ID %q in registry", h.ID())
@@ -55,7 +55,7 @@ func TestByID(t *testing.T) {
 // Every harness must declare a non-empty Dockerfile fragment, otherwise
 // the generator emits an empty install step.
 func TestRegistry_AllHaveDockerfile(t *testing.T) {
-	for _, h := range harness.Registry {
+	for _, h := range harness.All() {
 		if strings.TrimSpace(h.Dockerfile()) == "" {
 			t.Errorf("harness %q has empty Dockerfile fragment", h.ID())
 		}
@@ -66,7 +66,7 @@ func TestRegistry_AllHaveDockerfile(t *testing.T) {
 // A typo here would silently produce a Dockerfile that references an
 // undefined feature stage.
 func TestRegistry_RequiredFeaturesValid(t *testing.T) {
-	for _, h := range harness.Registry {
+	for _, h := range harness.All() {
 		for _, f := range h.RequiredFeatures() {
 			if !feature.IsKnown(f) {
 				t.Errorf("harness %q declares unknown required feature %q", h.ID(), f)
@@ -83,7 +83,7 @@ func TestRegistry_RequiredFeaturesValid(t *testing.T) {
 // being skipped at launch.
 func TestRegistry_HostMountsAreWellFormed(t *testing.T) {
 	ctx := harness.HostMountContext{WorkspaceDir: "/home/alice/project"}
-	for _, h := range harness.Registry {
+	for _, h := range harness.All() {
 		for i, m := range h.HostMounts(ctx) {
 			if m.HostRel == "" || m.ContainerRel == "" {
 				t.Errorf("harness %q HostMounts[%d] has an empty path: %+v", h.ID(), i, m)
@@ -104,7 +104,7 @@ func TestRegistry_HostMountsAreWellFormed(t *testing.T) {
 // the embedded extensions in the root vibrator package — checked there to
 // avoid an import cycle.
 func TestRegistry_IDsAreKebabCase(t *testing.T) {
-	for _, h := range harness.Registry {
+	for _, h := range harness.All() {
 		id := h.ID()
 		for _, r := range id {
 			if !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-') {
@@ -117,7 +117,7 @@ func TestRegistry_IDsAreKebabCase(t *testing.T) {
 // Every harness must declare a non-empty LaunchCommand — without it,
 // bare `vibrate` can't exec anything inside the container.
 func TestRegistry_AllHaveLaunchCommand(t *testing.T) {
-	for _, h := range harness.Registry {
+	for _, h := range harness.All() {
 		argv := h.LaunchCommand()
 		if len(argv) == 0 {
 			t.Errorf("harness %q has empty LaunchCommand", h.ID())
@@ -141,7 +141,7 @@ func TestRegistry_AllHaveLaunchCommand(t *testing.T) {
 // as "harness X doesn't support in-place updates" at runtime, which
 // is a polite error but a CI test catches it before release.
 func TestRegistry_AllHaveUpdateCommand(t *testing.T) {
-	for _, h := range harness.Registry {
+	for _, h := range harness.All() {
 		argv := h.UpdateCommand()
 		if len(argv) == 0 {
 			t.Errorf("harness %q has empty UpdateCommand", h.ID())
@@ -444,7 +444,7 @@ func TestPermissionBypassArgs_KnownValues(t *testing.T) {
 // Every registered harness must implement PermissionBypassArgs without
 // panicking (nil is a valid return).
 func TestRegistry_AllHavePermissionBypassArgs(t *testing.T) {
-	for _, h := range harness.Registry {
+	for _, h := range harness.All() {
 		_ = h.PermissionBypassArgs() // must not panic
 	}
 }
@@ -519,7 +519,7 @@ func TestLoginFlow_NonClaudeAreNil(t *testing.T) {
 
 // Every registered harness implements LoginFlow nil-safely.
 func TestRegistry_AllHaveLoginFlow(t *testing.T) {
-	for _, h := range harness.Registry {
+	for _, h := range harness.All() {
 		_ = h.LoginFlow() // must not panic; nil is valid
 	}
 }

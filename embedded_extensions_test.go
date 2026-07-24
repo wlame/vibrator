@@ -45,7 +45,7 @@ func TestEmbeddedExtensions_CountByHarness(t *testing.T) {
 		"pi":          25,
 		"kimi-code":   3,
 	}
-	for _, h := range harness.Registry {
+	for _, h := range harness.All() {
 		id := h.ID()
 		floor, ok := floors[id]
 		if !ok {

@@ -500,7 +500,7 @@ func TestGeneratedDockerfileVerifiesEveryDownload(t *testing.T) {
 			features = append(features, f)
 		}
 
-		for _, h := range harness.Registry {
+		for _, h := range harness.All() {
 			spec := dockerfile.Spec{
 				Harness:  h,
 				Shell:    "zsh",

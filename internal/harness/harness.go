@@ -8,7 +8,8 @@
 // image.
 //
 // New harnesses are added by writing a new Go file with a struct
-// implementing Harness and a global Registry entry. No runtime discovery —
+// implementing Harness and a call to Register in its init(). No runtime
+// discovery —
 // extension is a PR. Extensions entries per harness still come from
 // extensions/<harness>/*.md (data-driven), so day-to-day "add another plugin"
 // is a no-Go-code change.
@@ -224,28 +225,41 @@ type AuthWriteback struct {
 	Fields []string
 }
 
-// Registry holds every built-in harness, ordered for display in the wizard.
+// registry holds every built-in harness, ordered for display in the wizard.
 // Adding a new harness = appending here. Validation that extensions/<id>/
 // exists for every registered harness happens via a self-check test in
 // the root vibrator package (embedded_test.go).
-var Registry []Harness
+//
+// Unexported so importers can't append to or truncate it directly, which
+// would bypass Register's duplicate-ID check. Use All() to read it.
+var registry []Harness
 
 // Register adds a harness to the global registry. Called from each
 // concrete harness's init(). Panics on duplicate ID — that's a programming
 // bug, not user error, and we want it caught at startup.
 func Register(h Harness) {
-	for _, existing := range Registry {
+	for _, existing := range registry {
 		if existing.ID() == h.ID() {
 			panic(fmt.Sprintf("harness: duplicate ID %q", h.ID()))
 		}
 	}
-	Registry = append(Registry, h)
+	registry = append(registry, h)
+}
+
+// All returns every registered harness in registration order. The slice is a
+// copy: the registry is package state, and an exported slice let any importer
+// append to or truncate it without passing through Register's duplicate-ID
+// check.
+func All() []Harness {
+	out := make([]Harness, len(registry))
+	copy(out, registry)
+	return out
 }
 
 // ByID looks up a harness by ID. The bool is false when unknown — callers
 // should treat that as a user error and surface the valid IDs.
 func ByID(id string) (Harness, bool) {
-	for _, h := range Registry {
+	for _, h := range registry {
 		if h.ID() == id {
 			return h, true
 		}
@@ -253,10 +267,10 @@ func ByID(id string) (Harness, bool) {
 	return nil, false
 }
 
-// IDs returns all registered harness IDs in Registry order.
+// IDs returns all registered harness IDs in registration order.
 func IDs() []string {
-	out := make([]string, len(Registry))
-	for i, h := range Registry {
+	out := make([]string, len(registry))
+	for i, h := range registry {
 		out[i] = h.ID()
 	}
 	return out

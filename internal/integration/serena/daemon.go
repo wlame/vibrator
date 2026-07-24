@@ -193,7 +193,7 @@ func Start(port int) (int, error) {
 	pidPath := filepath.Join(d, "serena.pid")
 	// Write PID after Start() succeeds so a failed start leaves no stale file.
 	// Non-fatal — the process is running even without the tracking file.
-	_ = os.WriteFile(pidPath, []byte(strconv.Itoa(pid)+"\n"), 0644)
+	_ = os.WriteFile(pidPath, []byte(strconv.Itoa(pid)+"\n"), 0o600)
 	return pid, nil
 }
 

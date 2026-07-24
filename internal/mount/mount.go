@@ -66,7 +66,16 @@ type Resolved struct {
 //   - exact duplicates collapse; the same path requested with conflicting
 //     read-only/read-write modes is an error (ambiguous intent).
 func ResolveAll(raws []string, wsDir string) ([]Resolved, error) {
-	wsAbs, _ := filepath.Abs(wsDir)
+	if wsDir == "" {
+		return nil, fmt.Errorf("resolve mounts: empty workspace dir")
+	}
+	wsAbs, err := filepath.Abs(wsDir)
+	if err != nil {
+		// Discarding this used to leave wsAbs empty, which silently
+		// disabled the workspace-dedup check below and surfaced later as
+		// an opaque docker "duplicate mount point" error.
+		return nil, fmt.Errorf("resolve workspace dir %q: %w", wsDir, err)
+	}
 	seen := make(map[string]bool) // path -> readOnly
 	var out []Resolved
 

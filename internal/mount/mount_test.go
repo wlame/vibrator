@@ -3,6 +3,7 @@ package mount
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -122,6 +123,20 @@ func TestResolveAll(t *testing.T) {
 			t.Fatal("want error for conflicting modes, got nil")
 		}
 	})
+}
+
+// An unresolvable workspace path must surface as an error, not silently
+// disable the "workspace is already mounted" dedup and let docker reject the
+// duplicate bind mount with an opaque message.
+func TestResolveAllRejectsUnresolvableWorkspace(t *testing.T) {
+	dir := t.TempDir()
+	_, err := ResolveAll([]string{dir}, "")
+	if err == nil {
+		t.Fatal("ResolveAll with an empty workspace dir returned nil error")
+	}
+	if !strings.Contains(err.Error(), "workspace") {
+		t.Errorf("error %q does not mention the workspace", err)
+	}
 }
 
 func TestFingerprint(t *testing.T) {

@@ -325,6 +325,34 @@ func execIntoContainer(ctx context.Context, dc docker.Client,
 	// exec` re-attach never stays needlessly locked either.
 	opts.releaseLock()
 
+	// Pre-flight immediately before the exec: `docker exec` reserves no
+	// exit code of its own for "the exec instance couldn't reach the
+	// container" the way `docker run` reserves 125/126/127 (see
+	// docker.ExitError's doc comment). A missing container, a
+	// created-but-not-started one, or an unreachable daemon all make
+	// `docker exec` itself exit 1 — indistinguishable, by code alone, from
+	// the CONTAINED command exiting 1 (the single most common exit code a
+	// real command produces). Without this check that ambiguity would make
+	// every exec failure either misattributed to vibrate (if we guessed
+	// "tool failure") or silently swallowed (if we guessed "contained
+	// command", the status quo this fix replaces). Checking status right
+	// here turns it into an unambiguous, attributable error instead of an
+	// ambiguous exit code.
+	//
+	// resolveAndLaunch already inspected the container's status once before
+	// deciding to reach this function, but that check and this exec are
+	// separated by mount resolution, launch-cmd resolution, and (on the
+	// LoginMode path) an entire login flow — plenty of time for an external
+	// `docker rm`, a second vibrate instance, or a daemon restart to change
+	// the container's state. This re-check is what closes that window.
+	//
+	// A container that disappears in the (much smaller) gap between THIS
+	// check and the dc.Exec call below remains theoretically ambiguous —
+	// accepted as no worse than today rather than chased further.
+	if err := verifyContainerRunning(ctx, dc, containerName); err != nil {
+		return err
+	}
+
 	return dc.Exec(ctx, docker.ExecSpec{
 		Container:   containerName,
 		Interactive: true,
@@ -350,6 +378,29 @@ func execIntoContainer(ctx context.Context, dc docker.Client,
 		Stdout: opts.Stdout,
 		Stderr: opts.Stderr,
 	})
+}
+
+// verifyContainerRunning confirms containerName currently resolves to a
+// running container before the caller hands off to `docker exec`. Returns a
+// specific, actionable error naming the container and its actual state
+// (missing vs. present-but-stopped) when it doesn't — see the pre-flight
+// comment in execIntoContainer for why this check exists.
+func verifyContainerRunning(ctx context.Context, dc docker.Client, containerName string) error {
+	status, err := dc.ContainerStatus(ctx, containerName)
+	if err != nil {
+		return fmt.Errorf("check container %s before exec: %w", containerName, err)
+	}
+	if status == "" {
+		return fmt.Errorf(
+			"container %s no longer exists (removed externally?) — run vibrate again to recreate it",
+			containerName)
+	}
+	if status != "running" {
+		return fmt.Errorf(
+			"container %s is not running (status: %s) — run vibrate again to start it",
+			containerName, status)
+	}
+	return nil
 }
 
 // resolveLaunchCmd builds the argv that runs inside the container,

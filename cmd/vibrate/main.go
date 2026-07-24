@@ -22,20 +22,38 @@ import (
 	_ "github.com/wlame/vibrator/internal/harness/all"
 )
 
-func main() {
-	if err := cli.Execute(); err != nil {
-		// A non-reserved exit code belongs to the command that ran INSIDE
-		// the container, not to vibrate. Reproduce it silently: the harness
-		// has already told the user what failed, and prefixing it with
-		// "vibrate:" would blame the wrong program.
-		var xe *docker.ExitError
-		if errors.As(err, &xe) && !xe.IsToolFailure() {
-			os.Exit(xe.Code)
-		}
-		fmt.Fprintln(os.Stderr, "vibrate:", err)
-		if errors.As(err, &xe) {
-			os.Exit(xe.Code)
-		}
-		os.Exit(1)
+// classify decides how main should report err: the message to print
+// (meaningful only when silent is false), the process exit code, and
+// whether the whole thing should be silent — exit with that code and print
+// nothing.
+//
+// A nil err classifies as a silent, clean exit (code 0) so main can apply
+// the result uniformly instead of special-casing the success path.
+//
+// A *docker.ExitError with a non-reserved code belongs to the command that
+// ran INSIDE the container, not to vibrate. Reproduce it silently: the
+// harness has already told the user what failed, and prefixing it with
+// "vibrate:" would blame the wrong program. A reserved code (docker's own
+// 125/126/127) — or any other error — gets vibrate's own prefix and exits 1
+// when it isn't a *docker.ExitError at all.
+func classify(err error) (msg string, code int, silent bool) {
+	if err == nil {
+		return "", 0, true
 	}
+	var xe *docker.ExitError
+	if errors.As(err, &xe) {
+		if !xe.IsToolFailure() {
+			return "", xe.Code, true
+		}
+		return fmt.Sprintf("vibrate: %v", err), xe.Code, false
+	}
+	return fmt.Sprintf("vibrate: %v", err), 1, false
+}
+
+func main() {
+	msg, code, silent := classify(cli.Execute())
+	if !silent {
+		fmt.Fprintln(os.Stderr, msg)
+	}
+	os.Exit(code)
 }

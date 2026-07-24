@@ -82,6 +82,7 @@ func TestExecIntoContainerAnnouncesMounts(t *testing.T) {
 	roDir := t.TempDir()
 	ws := t.TempDir()
 	dc := docker.NewMock()
+	dc.Containers["ctr"] = "running"
 	var stderr bytes.Buffer
 
 	pin := config.Pin{Harness: "claude-code", Shell: "zsh", Mounts: []string{roDir}}
@@ -92,6 +93,49 @@ func TestExecIntoContainerAnnouncesMounts(t *testing.T) {
 	}
 	if !strings.Contains(stderr.String(), "Mounted 1 extra folder") {
 		t.Fatalf("expected a mount notice on the reuse path, got: %q", stderr.String())
+	}
+}
+
+// TestExecIntoContainerRejectsUnreachableContainer pins the pre-flight fix:
+// execIntoContainer must refuse to call `docker exec` against a container
+// that doesn't exist or isn't running, instead of handing off to an exec
+// whose own exit 1 can't be told apart from the CONTAINED command exiting 1
+// (see docker.ExitError's doc comment on IsToolFailure). Before this
+// pre-flight, execIntoContainer would call dc.Exec unconditionally; against
+// the Mock's zero-value ExecErr that call "succeeds" silently, which is
+// exactly the masking behaviour this test guards against.
+func TestExecIntoContainerRejectsUnreachableContainer(t *testing.T) {
+	ws := t.TempDir()
+	pin := config.Pin{Harness: "claude-code", Shell: "zsh"}
+	opts := Options{LaunchTarget: LaunchHarness, Stdout: io.Discard, Stderr: io.Discard}
+
+	tests := []struct {
+		name   string
+		status string // "" = container does not exist (Mock default)
+	}{
+		{"container does not exist", ""},
+		{"container created but not started", "created"},
+		{"container exited", "exited"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dc := docker.NewMock()
+			if tt.status != "" {
+				dc.Containers["ctr"] = tt.status
+			}
+
+			err := execIntoContainer(context.Background(), dc, "ctr", ws, pin, opts)
+			if err == nil {
+				t.Fatal("expected execIntoContainer to fail against an unreachable container, got nil")
+			}
+			if !strings.Contains(err.Error(), "ctr") {
+				t.Errorf("error should name the container %q, got: %v", "ctr", err)
+			}
+			if execs := dc.CallsFor("exec"); len(execs) != 0 {
+				t.Errorf("expected NO docker exec against an unreachable container, got %d call(s): %v",
+					len(execs), execs)
+			}
+		})
 	}
 }
 
@@ -154,6 +198,7 @@ func TestExecIntoContainerCarriesYoloEnvOverride(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dc := docker.NewMock()
+			dc.Containers["ctr"] = "running"
 			var captured docker.ExecSpec
 			dc.ExecHandler = func(_ context.Context, spec docker.ExecSpec) error {
 				captured = spec

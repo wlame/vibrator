@@ -318,8 +318,9 @@ func Run(ctx context.Context, opts Options) error {
 		return err
 	}
 
-	// Gate --login to claude-code only; other harnesses don't have the
-	// login flow wired yet.
+	// Reject --login for harnesses that declare no LoginFlow. Data-driven:
+	// the harness's own LoginFlow() is the gate, so adding login support to
+	// a harness needs no change here.
 	if err := validateLoginTarget(pin.Harness, opts.LoginMode); err != nil {
 		return err
 	}

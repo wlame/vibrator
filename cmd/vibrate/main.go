@@ -6,10 +6,12 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 
 	"github.com/wlame/vibrator/internal/cli"
+	"github.com/wlame/vibrator/internal/docker"
 
 	// Side-effect import: registers every built-in harness with the global
 	// harness registry. Without this, `vibrate extensions ...`,
@@ -22,9 +24,18 @@ import (
 
 func main() {
 	if err := cli.Execute(); err != nil {
-		// Errors are already printed via cobra's SetErr / log helpers;
-		// just propagate the failure exit code.
+		// A non-reserved exit code belongs to the command that ran INSIDE
+		// the container, not to vibrate. Reproduce it silently: the harness
+		// has already told the user what failed, and prefixing it with
+		// "vibrate:" would blame the wrong program.
+		var xe *docker.ExitError
+		if errors.As(err, &xe) && !xe.IsToolFailure() {
+			os.Exit(xe.Code)
+		}
 		fmt.Fprintln(os.Stderr, "vibrate:", err)
+		if errors.As(err, &xe) {
+			os.Exit(xe.Code)
+		}
 		os.Exit(1)
 	}
 }

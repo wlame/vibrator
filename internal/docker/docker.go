@@ -406,7 +406,7 @@ func (c *CLIClient) Run(ctx context.Context, spec RunSpec) error {
 	cmd.Stdin = spec.Stdin
 	cmd.Stdout = spec.Stdout
 	cmd.Stderr = spec.Stderr
-	return cmd.Run()
+	return wrapExit("run", cmd.Run())
 }
 
 // Exec translates ExecSpec into `docker exec ...` arguments and execs.
@@ -442,7 +442,7 @@ func (c *CLIClient) Exec(ctx context.Context, spec ExecSpec) error {
 	cmd.Stdin = spec.Stdin
 	cmd.Stdout = spec.Stdout
 	cmd.Stderr = spec.Stderr
-	return cmd.Run()
+	return wrapExit("exec", cmd.Run())
 }
 
 // ListImages shells out to `docker images --filter label=<labelFilter>

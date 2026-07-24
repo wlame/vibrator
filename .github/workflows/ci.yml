@@ -81,6 +81,11 @@ jobs:
           VERSION: ci-${{ github.sha }}
         run: just build
 
+      - name: Cross-compile every supported platform
+        env:
+          VERSION: ci-${{ github.sha }}
+        run: just build-all
+
       - name: Smoke test — version flag
         run: |
           BUILT_VERSION=$(./build/vibrate --version | head -1)

@@ -34,6 +34,9 @@ jobs:
       - name: just cover
         run: just cover
 
+      - name: just vuln
+        run: just vuln
+
   lint:
     name: Lint
     runs-on: ubuntu-latest

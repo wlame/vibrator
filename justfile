@@ -140,6 +140,16 @@ lint: vet
     fi
     golangci-lint run ./...
 
+# Scan for known vulnerabilities in dependencies AND the toolchain.
+# govulncheck reports only vulnerabilities on reachable call paths, so a
+# finding here is actionable rather than advisory.
+#
+# @latest is deliberate here and is the one exception to the pinning rule
+# (see golangci_version above): a vulnerability scanner pinned to an old
+# version stops seeing newly-published CVEs, which inverts its purpose.
+vuln:
+    {{go}} run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
 # Run integration tests (real docker daemon required; set INTEGRATION=1).
 #
 # Guards against reporting a false pass: `go test -tags=integration` succeeds

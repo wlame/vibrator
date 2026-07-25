@@ -518,11 +518,9 @@ func TestGeneratedDockerfileVerifiesEveryDownload(t *testing.T) {
 					t.Errorf("%s/%s: generated Dockerfile pipes a downloaded script to a shell: %s",
 						h.ID(), p.ID, strings.TrimSpace(line))
 				}
-				if !strings.Contains(line, "npm install -g") {
-					continue
-				}
-				if strings.Contains(line, "@latest") {
-					t.Errorf("%s/%s: unpinned npm install: %s", h.ID(), p.ID, strings.TrimSpace(line))
+				if unpinned := npmInstallUnpinnedPackages(line); len(unpinned) > 0 {
+					t.Errorf("%s/%s: npm install with no pinned version (%s): %s",
+						h.ID(), p.ID, strings.Join(unpinned, ", "), strings.TrimSpace(line))
 				}
 			}
 
@@ -675,6 +673,51 @@ func hasLeadingWord(s, word string) bool {
 	}
 	rest := s[len(word):]
 	return rest == "" || rest[0] == ' ' || rest[0] == '\t'
+}
+
+// npmInstallUnpinnedPackages returns every package argument on an `npm
+// install -g ...` shell segment of line that lacks an explicit pinned
+// version — no "@version" at all (`npm install -g foo`), or an explicit
+// "@latest". Scoped packages ("@scope/name") have their leading "@"
+// stripped first, since that "@" names the scope, not a version pin —
+// naively looking for the last "@" without doing this would treat
+// "@openai/codex" (no version) as if "openai" were a version.
+//
+// Operates per shell segment (splitShellSegments), not the whole line, so
+// a chained command on the same line (`npm install -g X@1.0.0 && codex
+// --version`) or a line-continuation backslash isn't itself mistaken for
+// an unpinned package argument.
+func npmInstallUnpinnedPackages(line string) []string {
+	const marker = "npm install -g"
+	trimmedLine := strings.TrimSpace(line)
+	if strings.HasPrefix(trimmedLine, "#") {
+		return nil // a comment merely mentioning the phrase (e.g. documenting an ENV), not a real invocation
+	}
+	var unpinned []string
+	for _, segment := range splitShellSegments(strings.TrimPrefix(trimmedLine, "RUN ")) {
+		idx := strings.Index(segment, marker)
+		if idx < 0 {
+			continue
+		}
+		rest := strings.TrimSpace(segment[idx+len(marker):])
+		rest = strings.TrimSpace(strings.TrimSuffix(rest, `\`))
+		for _, tok := range strings.Fields(rest) {
+			if strings.HasPrefix(tok, "-") {
+				continue // an npm flag (-g already consumed by marker), not a package arg
+			}
+			name := tok
+			if strings.HasPrefix(name, "@") {
+				if slash := strings.Index(name, "/"); slash >= 0 {
+					name = name[slash+1:]
+				}
+			}
+			at := strings.LastIndex(name, "@")
+			if at < 0 || name[at+1:] == "" || name[at+1:] == "latest" {
+				unpinned = append(unpinned, tok)
+			}
+		}
+	}
+	return unpinned
 }
 
 // isExemptDownloadLine reports whether line's download target is one of

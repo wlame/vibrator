@@ -1,7 +1,12 @@
 // Package kimicode implements the Kimi Code CLI harness (MoonshotAI/kimi-code).
 package kimicode
 
-import "github.com/wlame/vibrator/internal/harness"
+import (
+	"fmt"
+
+	"github.com/wlame/vibrator/internal/harness"
+	"github.com/wlame/vibrator/internal/pinned"
+)
 
 const ID = "kimi-code"
 
@@ -14,7 +19,9 @@ func (kimicode) Name() string { return "Kimi Code CLI" }
 
 func (kimicode) Dockerfile() string {
 	// Kimi Code ships as the @moonshot-ai/kimi-code npm package with a `kimi`
-	// binary. RequiredFeatures pulls in node.
+	// binary. RequiredFeatures pulls in node. npm verifies package integrity
+	// against the registry itself, so an exact version spec (from
+	// internal/pinned) is sufficient — no separate checksum.
 	//
 	// Pinned to a verified release so image builds are reproducible;
 	// UpdateCommand tracks @latest so `vibrate update` can advance past the
@@ -22,8 +29,12 @@ func (kimicode) Dockerfile() string {
 	// purpose: if the install produces no working `kimi` binary the build
 	// must fail here rather than bake a broken image that only errors when
 	// the user launches — matching claude-code, codex, and pi.
-	return `RUN npm install -g @moonshot-ai/kimi-code@0.27.0 \
- && kimi --version`
+	d, ok := pinned.ByName("@moonshot-ai/kimi-code")
+	if !ok {
+		panic("pinned: @moonshot-ai/kimi-code missing from the dependency table")
+	}
+	return fmt.Sprintf(`RUN npm install -g %s \
+ && kimi --version`, d.NPMSpec())
 }
 
 // AuthEnvVars returns an empty list: Kimi Code does NOT read credentials from

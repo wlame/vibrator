@@ -1,7 +1,12 @@
 // Package pi implements the Pi (earendil-works/pi by Mario Zechner) harness.
 package pi
 
-import "github.com/wlame/vibrator/internal/harness"
+import (
+	"fmt"
+
+	"github.com/wlame/vibrator/internal/harness"
+	"github.com/wlame/vibrator/internal/pinned"
+)
 
 const ID = "pi"
 
@@ -13,7 +18,10 @@ func (pi) ID() string   { return ID }
 func (pi) Name() string { return "Pi (pi-coding-agent)" }
 
 func (pi) Dockerfile() string {
-	// pi-coding-agent ships as an npm package. RequiredFeatures pulls in node.
+	// pi-coding-agent ships as an npm package. RequiredFeatures pulls in
+	// node. npm verifies package integrity against the registry itself, so
+	// an exact version spec (from internal/pinned) is sufficient — no
+	// separate checksum.
 	//
 	// Installed from the @earendil-works scope (the project's home since
 	// its 2026 rebrand; the legacy @mariozechner package froze at 0.73.1)
@@ -26,8 +34,12 @@ func (pi) Dockerfile() string {
 	// changes again) the build must fail here rather than bake a broken
 	// image that only errors when the user launches. This matches
 	// claude-code and codex, which also verify their binary.
-	return `RUN npm install -g @earendil-works/pi-coding-agent@0.80.6 \
- && pi --version`
+	d, ok := pinned.ByName("@earendil-works/pi-coding-agent")
+	if !ok {
+		panic("pinned: @earendil-works/pi-coding-agent missing from the dependency table")
+	}
+	return fmt.Sprintf(`RUN npm install -g %s \
+ && pi --version`, d.NPMSpec())
 }
 
 func (pi) AuthEnvVars() []string {

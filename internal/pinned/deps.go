@@ -74,6 +74,8 @@ var deps = []Dep{
 	},
 
 	{Name: "@openai/codex", Version: "0.145.0", Kind: KindNPM},
+	{Name: "@moonshot-ai/kimi-code", Version: "0.27.0", Kind: KindNPM},
+	{Name: "@earendil-works/pi-coding-agent", Version: "0.80.6", Kind: KindNPM},
 	{Name: "@playwright/mcp", Version: "0.0.78", Kind: KindNPM},
 
 	{Name: "semgrep", Version: "1.171.0", Kind: KindPyPI},

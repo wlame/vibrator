@@ -93,6 +93,17 @@ cover:
     set -euo pipefail
     {{go}} test -race -timeout=60s -coverprofile=coverage.out ./...
     total=$({{go}} tool cover -func=coverage.out | awk '/^total:/ {gsub(/%/,"",$3); print $3}')
+    # If `go tool cover`'s output ever fails to parse, $total is empty and
+    # the comparison below becomes `awk "BEGIN {exit !( < 51)}"` — an awk
+    # syntax error. Run as the condition of an `if`, that error is exempt
+    # from `set -e` (conditions are always checked, never left to trigger
+    # it) and simply evaluates as "false", so the `if` body's `exit 1`
+    # never runs and the recipe exits 0 — the gate silently PASSES on a
+    # coverage number it never actually checked. Fail loudly here instead.
+    if [[ -z "$total" ]]; then
+      echo "error: could not parse total coverage from 'go tool cover -func' output — refusing to report a pass." >&2
+      exit 1
+    fi
     echo "Total coverage: ${total}% (minimum {{coverage_min}}%)"
     if awk "BEGIN {exit !($total < {{coverage_min}})}"; then
       echo "error: coverage ${total}% is below the {{coverage_min}}% minimum." >&2

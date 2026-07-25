@@ -2,8 +2,9 @@
 # test-scenarios/run.sh — build-only matrix runner for vibrate.
 #
 # For each non-comment line in configs/*.txt, run
-#   $VIBRATE build --tag=<unique-tag> --no-cache <line>
-# Capture stdout+stderr to results/logs/<id>.log, record PASS/FAIL in
+#   $VIBRATE build --tag=<unique-tag> <line>
+# (plus --no-cache when NO_CACHE=1 — see below; off by default). Capture
+# stdout+stderr to results/logs/<id>.log, record PASS/FAIL in
 # results/summary.tsv, remove the produced image to free disk, and
 # move on to the next variant.
 #
@@ -192,10 +193,15 @@ for i in "${!ALL_VARIANTS[@]}"; do
     fi
 
     start_ts=$(date +%s)
-    # `eval` is intentional here: variant lines may contain quoting we
-    # want shell to interpret (commas in --extensions are passed as a
-    # single arg, etc.). Build the command string carefully — variants
-    # come from a file under our control, not from user input.
+    # No `eval` here — $variant is deliberately left unquoted on line 189
+    # so the shell word-splits it into separate argv entries (a variant
+    # line is several flags, e.g. `--profile=full --shell=zsh
+    # --extensions=a,b`, not one quoted token). That word-split result
+    # then goes straight into the cmd array and is expanded with the safe
+    # "${cmd[@]}" form below — never re-parsed as a shell command string
+    # the way eval would. Variants come from a file under our control,
+    # not from user input, so the unquoted word-splitting is intentional
+    # and bounded, but it is not eval.
     if "${cmd[@]}" > "$log_file" 2>&1; then
         end_ts=$(date +%s)
         dur=$((end_ts - start_ts))

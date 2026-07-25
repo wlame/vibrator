@@ -1,10 +1,13 @@
 # test-scenarios — build matrix runner
 
-This directory is **gitignored**. It exists for manual matrix-testing
-of `vibrate build` across many harness / profile / shell / extension
-combinations. The intended workflow: copy this folder to a dedicated
-build machine, run `./run.sh` overnight, come back to a `failures.txt`
-listing every config that didn't build cleanly.
+This directory is tracked in git — the runner, its configs, and this
+README are checked in so the matrix is reproducible from a clean clone.
+Only its output, `test-scenarios/results/`, is gitignored (per-run logs
+and summaries aren't build artifacts worth committing). It exists for
+manual matrix-testing of `vibrate build` across many harness / profile /
+shell / extension combinations. The intended workflow: copy this folder
+to a dedicated build machine, run `./run.sh` overnight, come back to a
+`failures.txt` listing every config that didn't build cleanly.
 
 ## What it does
 

@@ -154,7 +154,7 @@ into `$GOPATH/bin`, which is **not** on `PATH` by default in a fresh shell —
   shipped extension's download is actually verified, since this table
   can't.
 
-- **`internal/app/app.go` (1061 lines) and `internal/app/launch.go` (1468
+- **`internal/app/app.go` (1062 lines) and `internal/app/launch.go` (1468
   lines) both exceed the 800-line ceiling.** This is known and was
   deliberately **not** addressed in this remediation cycle — decomposing
   the orchestrator is real structural work with its own risk profile and

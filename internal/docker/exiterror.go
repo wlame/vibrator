@@ -41,6 +41,16 @@ func (e *ExitError) Unwrap() error { return e.Err }
 // must propagate it WITHOUT printing an error of its own — the harness has
 // already reported whatever went wrong, and a "vibrate:" prefix would
 // misattribute it.
+//
+// Known ambiguity this does NOT resolve: 126/127 are docker's reserved
+// codes for "container's command couldn't be invoked" / "not found", but a
+// shell running INSIDE the container that itself hits a "command not
+// found" (e.g. a harness's entrypoint script typoing a binary name) also
+// exits 126/127 — indistinguishable from docker's own reserved meaning by
+// exit code alone. Such a case is misclassified as a tool failure and gets
+// the "vibrate:" prefix even though the failure is really the contained
+// command's. The exit code itself is still correct either way; only the
+// prefix — and therefore who looks responsible — can be wrong.
 func (e *ExitError) IsToolFailure() bool {
 	switch e.Code {
 	case exitDaemonError, exitNotInvokable, exitNotFound:

@@ -15,7 +15,7 @@ package pinned
 //	syft        <release>/syft_<v>_checksums.txt
 //	grype       <release>/grype_<v>_checksums.txt
 //	gitleaks    <release>/gitleaks_<v>_checksums.txt
-//	osv-scanner <release>/osv-scanner_<v>_SHA256SUMS
+//	osv-scanner <release>/osv-scanner_SHA256SUMS (no version in the filename)
 //	trufflehog  <release>/trufflehog_<v>_checksums.txt
 //	trivy       <release>/trivy_<v>_checksums.txt
 //	ralphex     <release>/ralphex_1.0.1_checksums.txt

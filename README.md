@@ -56,8 +56,10 @@ cd ~/my-project
 vibrate          # or `vb` — wizard fills the gaps, builds the image, drops you in
 ```
 
-The first run writes a `.vb` file (auto-gitignored) capturing your choices; every
-run after that reuses the container and jumps straight in.
+The first run writes a `.vb` file capturing your choices; every run after that
+reuses the container and jumps straight in. An existing `.gitignore` always gets
+a `.vb` entry added; a missing one is created only once the file holds
+credentials.
 
 ```bash
 vibrate --harness=codex --profile=backend   # pick an agent + stack

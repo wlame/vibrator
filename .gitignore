@@ -27,9 +27,6 @@ core
 .idea/
 .vscode/
 
-# Build-matrix testing. The runner, its configs, and the materialize gates are
-# real deliverables and are tracked; only run OUTPUT stays local.
-test-scenarios/results/
 
 # Traefik's ACME store — holds account and TLS private keys once issued.
 # Never tracked; Traefik also refuses to start if its mode is looser than

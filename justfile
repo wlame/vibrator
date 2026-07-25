@@ -7,8 +7,8 @@
 # Conventions:
 #   - All recipes assume the repo root as cwd.
 #   - VERSION defaults to "dev"; override with `VERSION=x.y.z just build`.
-#   - The `integration` recipe requires a real docker daemon and is skipped
-#     unless INTEGRATION=1 is set in the environment.
+#   - `go test` is the whole automated suite. There is no separate integration
+#     tier: end-to-end behaviour is verified by running the real tool.
 
 # --- Settings ---
 
@@ -161,35 +161,6 @@ lint: vet
 vuln:
     {{go}} run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
-# Run integration tests (real docker daemon required; set INTEGRATION=1).
-#
-# Guards against reporting a false pass: `go test -tags=integration` succeeds
-# happily when NO file carries the tag, which reads as "integration tests
-# passed" while testing nothing. The tag check below removes itself as a
-# problem the moment the first tagged test lands.
-integration:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    if [[ -z "${INTEGRATION:-}" ]]; then
-      echo "Integration tests skipped (set INTEGRATION=1 to enable)"
-      exit 0
-    fi
-    # Anchored on the line-start comment marker so this matches a real
-    # //go:build directive (or the legacy // +build form) with "integration"
-    # as a constraint token in any position — not the phrase merely
-    # appearing in prose, a docstring, or a string literal. \b keeps it from
-    # matching "integration" as part of a longer identifier. testdata/ and
-    # vendor/ are excluded because `go test ./...` never looks inside them,
-    # so a tagged file living there would satisfy the grep while remaining
-    # invisible to the actual test run below.
-    if ! grep -rlqE '^[[:blank:]]*//go:build.*\bintegration\b|^[[:blank:]]*//[[:blank:]]*\+build.*\bintegration\b' --include='*.go' --exclude-dir=testdata --exclude-dir=vendor .; then
-      echo "error: no integration-tagged tests exist yet." >&2
-      echo "This gate is a placeholder — it must not report a pass." >&2
-      echo "Add a test with '//go:build integration' to activate it." >&2
-      exit 1
-    fi
-    {{go}} test -race -tags=integration -timeout=10m ./...
-
 # Run go mod tidy
 tidy:
     {{go}} mod tidy
@@ -325,9 +296,10 @@ uninstall dest="/usr/local/bin":
       echo "✓ Removed completion: $COMP"
     fi
 
-# Composite check — what CI runs on every PR. `cover` runs the full test
-# suite (with the race detector) plus the coverage-floor gate, so a bare
-# `test` target would be redundant here.
+# `cover` runs the full suite under the race detector AND applies the
+# coverage floor, so a separate `test` target here would be redundant.
+#
+# Composite check — what CI runs on every PR.
 ci: fmt-check tidy-check lint cover build
 
 # Build the release artifacts locally — the exact raw per-platform binaries +

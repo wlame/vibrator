@@ -76,12 +76,29 @@ Markdown body content shown in `vibrate extensions show <id>`.
 
 ## Adding a pinned dependency
 
-Every binary vibrator downloads and bakes into an image — everything except
-`npm`/`uv tool` installs — is checksum-verified against a table in
-`internal/pinned/deps.go`. There is no other place a version or a checksum
-may live; nothing is fetched or hashed at build/generate time.
+Every binary vibrator's own Go code downloads and bakes into an image —
+Stages 2-3 of the generated Dockerfile (feature and harness installs),
+everything except `npm`/`uv tool` installs — is checksum-verified against a
+table in `internal/pinned/deps.go`. There is no other place a version or a
+checksum for one of *those* downloads may live; nothing is fetched or
+hashed at build/generate time.
 
-To add (or bump) one:
+Extensions (Stage 4, `extensions/<harness>/*.md`) are a separate surface —
+plain shell, not templated through `internal/pinned` (see "Adding an
+extension" above). An extension whose `install:` snippet downloads a
+binary or archive must verify it itself: inline
+`curl ... -o file && echo "<sha256>  file" | sha256sum -c -`, the same
+pattern `internal/pinned` uses for Go-side installs (see
+`extensions/claude-code/coderabbit-review.md` for a worked example), or —
+for a config/text asset served from GitHub — pin the raw URL to an
+immutable commit SHA rather than a mutable branch ref (see
+`extensions/opencode/opencode-theme-dracula.md`). `TestExtensionDownloadsAreVerified`
+in `internal/dockerfile/dockerfile_test.go` generates a Dockerfile with
+every shipped extension selected and fails the build if any install
+snippet pipes a downloaded script to a shell, or fetches an archive/binary
+with no checksum check in the same `RUN` block.
+
+To add (or bump) a pinned dependency in `internal/pinned/deps.go`:
 
 1. Add (or edit) a `Dep{...}` entry in the `deps` slice in
    `internal/pinned/deps.go`: `Name`, exact `Version` (never a range or

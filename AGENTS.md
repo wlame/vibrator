@@ -133,15 +133,26 @@ into `$GOPATH/bin`, which is **not** on `PATH` by default in a fresh shell —
   Neither should ever be committed — specs, plans, task briefs, and
   progress notes are working artifacts, not shipped documentation.
 
-- **`internal/pinned/deps.go` is the ONLY place a version or a checksum may
-  live.** Every checksum-verified download (ripgrep, just, uv, claude-code,
-  and the audit-toolkit binaries) is looked up from the `deps` table at
-  Dockerfile-generation time (`pinned.ByName`, called from
-  `internal/dockerfile`). Nothing computes or re-fetches a checksum at
-  build time, and no other file should hardcode a version string or a
-  SHA-256 for one of these tools. See `CONTRIBUTING.md` for the exact
-  procedure to add or bump an entry — the checksum must come from
-  upstream's own published checksum file, never a locally-computed hash.
+- **`internal/pinned/deps.go` is the ONLY place a version or a checksum for
+  a Go-templated download may live.** Every checksum-verified download in
+  Stages 2-3 of the generated Dockerfile (ripgrep, just, uv, claude-code,
+  the audit-toolkit binaries, and the npm-installed harnesses) is looked up
+  from the `deps` table at Dockerfile-generation time (`pinned.ByName`,
+  called from `internal/dockerfile`, `internal/feature`, and the harness
+  packages). Nothing computes or re-fetches a checksum at build time, and
+  no other Go file should hardcode a version string or a SHA-256 for one
+  of these tools. See `CONTRIBUTING.md` for the exact procedure to add or
+  bump an entry — the checksum must come from upstream's own published
+  checksum file, never a locally-computed hash.
+
+  Extensions (Stage 4, `extensions/<harness>/*.md`) are NOT covered by this
+  table — they're plain shell, not Go, so a version/checksum for something
+  an extension downloads lives inline in that extension's own `install:`
+  snippet instead (see `CONTRIBUTING.md`'s "Adding a pinned dependency"
+  section). `TestExtensionDownloadsAreVerified`
+  (`internal/dockerfile/dockerfile_test.go`) is what enforces that every
+  shipped extension's download is actually verified, since this table
+  can't.
 
 - **`internal/app/app.go` (1061 lines) and `internal/app/launch.go` (1468
   lines) both exceed the 800-line ceiling.** This is known and was

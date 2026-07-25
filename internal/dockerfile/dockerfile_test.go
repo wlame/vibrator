@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	vibrator "github.com/wlame/vibrator"
 	"github.com/wlame/vibrator/internal/dockerfile"
 	"github.com/wlame/vibrator/internal/extensions"
 	"github.com/wlame/vibrator/internal/feature"
@@ -526,6 +527,63 @@ func TestGeneratedDockerfileVerifiesEveryDownload(t *testing.T) {
 
 			assertEveryDownloadIsVerified(t, h.ID()+"/"+p.ID, got)
 		}
+	}
+}
+
+// TestExtensionDownloadsAreVerified closes the gap
+// TestGeneratedDockerfileVerifiesEveryDownload leaves open: that test's
+// Spec never sets Extensions, so Stage 4 (extension install snippets —
+// plain shell from extensions/<harness>/<id>.md, not templated through
+// internal/pinned like Stages 2-3) is never inspected by any test. A
+// download-verification bug in an extension's `install:` field — a
+// `curl | sh`, or a `curl -o file` with no checksum — passed every test
+// in the tree.
+//
+// This loads the REAL shipped catalogue (extensions.LoadAll against the
+// embedded vibrator.ExtensionsFS, not synthetic Entry literals) and
+// generates one Dockerfile per harness with every one of that harness's
+// extensions selected at once, then runs the same
+// linePipesToShell / assertEveryDownloadIsVerified checks Stage
+// 2-3 already gets. Any extension added later with an unverified
+// download fails this test the same way a bad feature or harness install
+// would.
+func TestExtensionDownloadsAreVerified(t *testing.T) {
+	all, err := extensions.LoadAll(vibrator.ExtensionsFS)
+	if err != nil {
+		t.Fatalf("extensions.LoadAll: %v", err)
+	}
+	if len(all) == 0 {
+		t.Fatal("extensions.LoadAll returned no entries — catalogue failed to load")
+	}
+
+	for _, h := range harness.All() {
+		entries, err := extensions.LoadForHarness(vibrator.ExtensionsFS, h.ID())
+		if err != nil {
+			t.Fatalf("LoadForHarness(%s): %v", h.ID(), err)
+		}
+		if len(entries) == 0 {
+			continue
+		}
+
+		spec := dockerfile.Spec{
+			Harness:    h,
+			Shell:      "zsh",
+			Profile:    "full",
+			Extensions: entries,
+		}
+		out, err := dockerfile.Generate(spec)
+		if err != nil {
+			t.Fatalf("Generate(%s, all extensions): %v", h.ID(), err)
+		}
+		got := string(out)
+
+		for _, line := range strings.Split(got, "\n") {
+			if linePipesToShell(line) {
+				t.Errorf("%s/extensions: generated Dockerfile pipes a downloaded script to a shell: %s",
+					h.ID(), strings.TrimSpace(line))
+			}
+		}
+		assertEveryDownloadIsVerified(t, h.ID()+"/extensions", got)
 	}
 }
 

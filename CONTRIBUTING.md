@@ -18,7 +18,7 @@ Install the pinned linter once, then run the same check CI runs:
 
 ```bash
 just lint-install   # installs the pinned golangci-lint into $GOPATH/bin
-just ci              # fmt-check, tidy-check, lint, test, build — what CI runs
+just ci              # fmt-check, tidy-check, lint, cover, build — what CI runs
 ```
 
 `just ci` must pass locally before you open a PR. A few other recipes worth

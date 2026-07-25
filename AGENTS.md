@@ -110,7 +110,7 @@ just              # list every recipe
 just build        # build ./build/vibrate (native platform)
 just test         # unit tests with the race detector
 just lint-install  # install the pinned golangci-lint (needed before `just lint`/`just ci`)
-just ci            # fmt-check, tidy-check, lint, test, build — what CI runs
+just ci            # fmt-check, tidy-check, lint, cover, build — what CI runs
 just cover          # tests + coverage-floor gate
 just pinned-check   # read-only report on pinned deps with a newer upstream release
 ```

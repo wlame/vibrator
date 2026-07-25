@@ -314,8 +314,10 @@ uninstall dest="/usr/local/bin":
       echo "✓ Removed completion: $COMP"
     fi
 
-# Composite check — what CI runs on every PR
-ci: fmt-check tidy-check lint test build
+# Composite check — what CI runs on every PR. `cover` runs the full test
+# suite (with the race detector) plus the coverage-floor gate, so a bare
+# `test` target would be redundant here.
+ci: fmt-check tidy-check lint cover build
 
 # Build the release artifacts locally — the exact raw per-platform binaries +
 # checksums.txt that CI attaches to a published GitHub Release (see

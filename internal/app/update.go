@@ -9,6 +9,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/wlame/vibrator/internal/containeruser"
 	"github.com/wlame/vibrator/internal/docker"
 	"github.com/wlame/vibrator/internal/harness"
 	"github.com/wlame/vibrator/internal/workspace"
@@ -93,9 +94,9 @@ func Update(ctx context.Context, opts UpdateOptions) error {
 	// Compute the image tag + container name the same way Run() does —
 	// they're derived from the workspace spec's fingerprint.
 	_, wsSpec, err := buildSpecs(pin, Options{
-		Username:        defaultUsername(Options{}),
-		HostUID:         defaultUID(Options{}),
-		HostGID:         defaultGID(Options{}),
+		Username:        containeruser.Resolve(""),
+		HostUID:         containeruser.ResolveUID(0),
+		HostGID:         containeruser.ResolveGID(0),
 		VibratorVersion: opts.VibratorVersion,
 	})
 	if err != nil {

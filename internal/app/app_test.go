@@ -197,57 +197,6 @@ func TestIdentityFingerprint(t *testing.T) {
 	}
 }
 
-// --- sanitizeUsername ------------------------------------------------------
-
-func TestSanitizeUsername(t *testing.T) {
-	cases := []struct {
-		in, want string
-	}{
-		// Common host names — pass through unchanged once lowercased.
-		{"wlame", "wlame"},
-		{"alice", "alice"},
-		{"john_doe", "john_doe"},
-		{"user-1", "user-1"},
-
-		// macOS-style mixed case → lowercased.
-		{"Wlame", "wlame"},
-		{"JohnDoe", "johndoe"},
-
-		// Invalid chars replaced with `_`.
-		{"john.doe", "john_doe"},
-		{"jane doe", "jane_doe"},
-		{"user@host", "user_host"},
-
-		// Leading digit → prefixed with `_`.
-		{"1user", "_1user"},
-
-		// Leading dash: `-` is a valid follow-char but not a valid
-		// starter, so the starter-fix pass prepends `_`. Result is
-		// `_-leading`, which matches the useradd regex `[a-z_][a-z0-9_-]*`.
-		// Ugly but legal — and a user with a leading `-` in their host
-		// name is in pathological territory anyway.
-		{"-leading", "_-leading"},
-
-		// Long names — truncated to 32 chars.
-		{strings.Repeat("a", 40), strings.Repeat("a", 32)},
-
-		// Empty → empty (HostUsername then falls back).
-		{"", ""},
-
-		// All-invalid → underscores; if first char wasn't already a
-		// letter/underscore, prepend `_`. "@@@" → "___" → starts with `_`,
-		// which is valid, so result is "___".
-		{"@@@", "___"},
-	}
-	for _, tc := range cases {
-		t.Run(tc.in, func(t *testing.T) {
-			if got := sanitizeUsername(tc.in); got != tc.want {
-				t.Errorf("sanitizeUsername(%q) = %q, want %q", tc.in, got, tc.want)
-			}
-		})
-	}
-}
-
 // --- buildSpecs: extensions deps fold into feature set ----------------------
 
 // Regression: extension entries declare `deps.features` in their frontmatter

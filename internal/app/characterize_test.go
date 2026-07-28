@@ -198,6 +198,32 @@ func buildFixtureHome(t *testing.T) string {
 	return home
 }
 
+// scrubbedCredentialEnvVars is every env var name any registered harness's
+// AuthEnvVars() reads via os.Getenv (see buildContainerEnv), unioned across
+// internal/harness/{claudecode,codex,opencode,pi,kimicode}. buildContainerEnv
+// forwards whichever of these happen to be set on the machine running the
+// test VERBATIM into the captured RunSpec — so without scrubbing them, a
+// developer machine (or CI runner) with e.g. ANTHROPIC_API_KEY exported gets
+// a golden comparison that embeds a real credential, and running
+// -update-characterize on such a machine would commit that credential into
+// internal/app/testdata/characterize/*.golden.
+//
+// MAINTENANCE: a harness that adds a new entry to its AuthEnvVars() needs a
+// matching entry in this list, or that var's ambient host value leaks into
+// the golden the same way ANTHROPIC_API_KEY used to. kimicode.AuthEnvVars()
+// returns nil (see kimicode.go) and is not a source of any entry here.
+var scrubbedCredentialEnvVars = []string{
+	"ANTHROPIC_API_KEY",       // claudecode, opencode, pi
+	"CLAUDE_CODE_OAUTH_TOKEN", // claudecode
+	"OPENAI_API_KEY",          // opencode, pi, codex
+	"GEMINI_API_KEY",          // opencode, pi
+	"GROQ_API_KEY",            // opencode, pi
+	"OPENROUTER_API_KEY",      // opencode, pi
+	"DEEPSEEK_API_KEY",        // opencode, pi
+	"XAI_API_KEY",             // pi
+	"HF_TOKEN",                // pi
+}
+
 func TestCharacterizeRunSpec(t *testing.T) {
 	wsDir := t.TempDir()
 	fixtureHome := buildFixtureHome(t)
@@ -269,6 +295,32 @@ func TestCharacterizeRunSpec(t *testing.T) {
 			// so overriding here is safe and auto-restores when this
 			// subtest returns.
 			t.Setenv("HOME", fixtureHome)
+
+			// Scrub every credential env var a harness's AuthEnvVars() might
+			// read (see scrubbedCredentialEnvVars) to empty — CRITICAL:
+			// without this, buildContainerEnv forwards whatever
+			// ANTHROPIC_API_KEY/OPENAI_API_KEY/etc. happen to be exported on
+			// the machine running this test VERBATIM into the captured
+			// RunSpec (see AuthEnvVars' os.Getenv calls in
+			// internal/harness/*/*.go), so a developer with a real key
+			// exported gets a spurious failure at best and, if they then run
+			// -update-characterize, a live credential committed into
+			// internal/app/testdata/characterize/*.golden at worst.
+			//
+			// MAINTENANCE: a harness gaining a new auth env var needs a
+			// matching entry in scrubbedCredentialEnvVars, or the same leak
+			// reopens for that var.
+			for _, name := range scrubbedCredentialEnvVars {
+				t.Setenv(name, "")
+			}
+			// $DOCKER_HOST is read directly by buildDockerSocketMount
+			// (launch.go) on the DinD case, so a developer with it set to a
+			// custom socket path gets a different codex-backend-dind golden.
+			// Fixed to empty alongside the credential scrub above so that
+			// case's Volumes/GroupAdd only ever reflect this test's own
+			// probing of the (also-redirected) $HOME, not an arbitrary host
+			// override.
+			t.Setenv("DOCKER_HOST", "")
 
 			var captured docker.RunSpec
 			seen := false

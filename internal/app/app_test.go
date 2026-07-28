@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"errors"
-	"os"
 	"reflect"
 	"strings"
 	"testing"
@@ -246,13 +245,6 @@ func TestSanitizeUsername(t *testing.T) {
 				t.Errorf("sanitizeUsername(%q) = %q, want %q", tc.in, got, tc.want)
 			}
 		})
-	}
-}
-
-func mustWriteFile(t *testing.T, path, body string) {
-	t.Helper()
-	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
-		t.Fatalf("write %s: %v", path, err)
 	}
 }
 

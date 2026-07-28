@@ -1,0 +1,37 @@
+Image:         img:tag
+ContainerName: ctr
+Hostname:      vibrate-001
+WorkingDir:    $WSDIR
+Interactive:   true
+Detach:        false
+Remove:        false
+Privileged:    false
+Init:          true
+Network:       
+ShmSize:       2g
+SecurityOpts:
+CapAdd:
+GroupAdd:
+  991
+AddHosts:
+  host.docker.internal:host-gateway
+Volumes:
+  $HOME/.codex/sessions:$HOME/.codex/sessions
+  $HOME/.gitconfig:$HOME/.gitconfig:ro
+  $WSDIR:$WSDIR
+  /var/run/docker.sock:/var/run/docker.sock
+Env:
+  VIBRATOR_YOLO_ARGS=--dangerously-bypass-approvals-and-sandbox
+  WORKSPACE_PATH=$WSDIR
+Labels:
+  vibrator.dind=true
+  vibrator.harness=codex
+  vibrator.identity=
+  vibrator.managed=true
+  vibrator.mounts=
+  vibrator.path=$WSDIR
+  vibrator.workspace=d500333a
+Cmd:
+  /usr/local/bin/claude-exec
+  codex
+  --dangerously-bypass-approvals-and-sandbox

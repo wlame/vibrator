@@ -1,0 +1,36 @@
+Image:         img:tag
+ContainerName: ctr
+Hostname:      vibrate-001
+WorkingDir:    $WSDIR
+Interactive:   true
+Detach:        false
+Remove:        false
+Privileged:    false
+Init:          true
+Network:       
+ShmSize:       2g
+SecurityOpts:
+CapAdd:
+GroupAdd:
+AddHosts:
+  host.docker.internal:host-gateway
+Volumes:
+  $HOME/.gitconfig:$HOME/.gitconfig:ro
+  $HOME/.kimi-code/sessions:$HOME/.kimi-code/sessions
+  $HOME/.kimi-code:$HOME/.kimi-code.host:ro
+  $WSDIR:$WSDIR
+Env:
+  VIBRATOR_YOLO_ARGS=--yolo
+  WORKSPACE_PATH=$WSDIR
+Labels:
+  vibrator.dind=false
+  vibrator.harness=kimi-code
+  vibrator.identity=
+  vibrator.managed=true
+  vibrator.mounts=
+  vibrator.path=$WSDIR
+  vibrator.workspace=b6274b37
+Cmd:
+  /usr/local/bin/claude-exec
+  kimi
+  --yolo

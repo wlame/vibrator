@@ -1,0 +1,35 @@
+Image:         img:tag
+ContainerName: ctr
+Hostname:      vibrate-001
+WorkingDir:    $WSDIR
+Interactive:   true
+Detach:        false
+Remove:        false
+Privileged:    false
+Init:          true
+Network:       
+ShmSize:       2g
+SecurityOpts:
+CapAdd:
+GroupAdd:
+AddHosts:
+  host.docker.internal:host-gateway
+Volumes:
+  $HOME/.gitconfig:$HOME/.gitconfig:ro
+  $HOME/.pi/agent/sessions:$HOME/.pi/agent/sessions
+  $HOME/.pi:$HOME/.pi.host:ro
+  $WSDIR:$WSDIR
+Env:
+  VIBRATOR_YOLO_ARGS=
+  WORKSPACE_PATH=$WSDIR
+Labels:
+  vibrator.dind=false
+  vibrator.harness=pi
+  vibrator.identity=
+  vibrator.managed=true
+  vibrator.mounts=
+  vibrator.path=$WSDIR
+  vibrator.workspace=d40d8cb4
+Cmd:
+  /usr/local/bin/claude-exec
+  pi

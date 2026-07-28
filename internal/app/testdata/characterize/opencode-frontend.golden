@@ -1,0 +1,34 @@
+Image:         img:tag
+ContainerName: ctr
+Hostname:      vibrate-001
+WorkingDir:    $WSDIR
+Interactive:   true
+Detach:        false
+Remove:        false
+Privileged:    false
+Init:          true
+Network:       
+ShmSize:       2g
+SecurityOpts:
+CapAdd:
+GroupAdd:
+AddHosts:
+  host.docker.internal:host-gateway
+Volumes:
+  $HOME/.gitconfig:$HOME/.gitconfig:ro
+  $HOME/.local/share/opencode/storage:$HOME/.local/share/opencode/storage
+  $WSDIR:$WSDIR
+Env:
+  VIBRATOR_YOLO_ARGS=
+  WORKSPACE_PATH=$WSDIR
+Labels:
+  vibrator.dind=false
+  vibrator.harness=opencode
+  vibrator.identity=
+  vibrator.managed=true
+  vibrator.mounts=
+  vibrator.path=$WSDIR
+  vibrator.workspace=105c2e36
+Cmd:
+  /usr/local/bin/claude-exec
+  opencode

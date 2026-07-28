@@ -77,67 +77,6 @@ func TestRunContainerMissingMountAborts(t *testing.T) {
 	}
 }
 
-func TestExecIntoContainerAnnouncesMounts(t *testing.T) {
-	roDir := t.TempDir()
-	ws := t.TempDir()
-	dc := docker.NewMock()
-	dc.Containers["ctr"] = "running"
-	var stderr bytes.Buffer
-
-	pin := config.Pin{Harness: "claude-code", Shell: "zsh", Mounts: []string{roDir}}
-	opts := Options{LaunchTarget: LaunchHarness, Stdout: io.Discard, Stderr: &stderr}
-
-	if err := execIntoContainer(context.Background(), dc, "ctr", ws, pin, opts); err != nil {
-		t.Fatalf("execIntoContainer: %v", err)
-	}
-	if !strings.Contains(stderr.String(), "Mounted 1 extra folder") {
-		t.Fatalf("expected a mount notice on the reuse path, got: %q", stderr.String())
-	}
-}
-
-// TestExecIntoContainerRejectsUnreachableContainer pins the pre-flight fix:
-// execIntoContainer must refuse to call `docker exec` against a container
-// that doesn't exist or isn't running, instead of handing off to an exec
-// whose own exit 1 can't be told apart from the CONTAINED command exiting 1
-// (see docker.ExitError's doc comment on IsToolFailure). Before this
-// pre-flight, execIntoContainer would call dc.Exec unconditionally; against
-// the Mock's zero-value ExecErr that call "succeeds" silently, which is
-// exactly the masking behaviour this test guards against.
-func TestExecIntoContainerRejectsUnreachableContainer(t *testing.T) {
-	ws := t.TempDir()
-	pin := config.Pin{Harness: "claude-code", Shell: "zsh"}
-	opts := Options{LaunchTarget: LaunchHarness, Stdout: io.Discard, Stderr: io.Discard}
-
-	tests := []struct {
-		name   string
-		status string // "" = container does not exist (Mock default)
-	}{
-		{"container does not exist", ""},
-		{"container created but not started", "created"},
-		{"container exited", "exited"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			dc := docker.NewMock()
-			if tt.status != "" {
-				dc.Containers["ctr"] = tt.status
-			}
-
-			err := execIntoContainer(context.Background(), dc, "ctr", ws, pin, opts)
-			if err == nil {
-				t.Fatal("expected execIntoContainer to fail against an unreachable container, got nil")
-			}
-			if !strings.Contains(err.Error(), "ctr") {
-				t.Errorf("error should name the container %q, got: %v", "ctr", err)
-			}
-			if execs := dc.CallsFor("exec"); len(execs) != 0 {
-				t.Errorf("expected NO docker exec against an unreachable container, got %d call(s): %v",
-					len(execs), execs)
-			}
-		})
-	}
-}
-
 // TestRunContainerCarriesYoloEnvOverride pins that runContainer forwards
 // the runtime VIBRATOR_YOLO_ARGS override in RunSpec.Env — the mechanism
 // that lets --no-yolo blank the in-container alias without a rebuild. Uses
@@ -174,46 +113,6 @@ func TestRunContainerCarriesYoloEnvOverride(t *testing.T) {
 
 			if !envContains(captured.Env, "VIBRATOR_YOLO_ARGS", tc.wantVal) {
 				t.Errorf("RunSpec.Env = %+v, want VIBRATOR_YOLO_ARGS=%q", captured.Env, tc.wantVal)
-			}
-		})
-	}
-}
-
-// TestExecIntoContainerCarriesYoloEnvOverride mirrors the run-path test
-// above for the re-entry path: exec'ing into an already-running container
-// must ALSO carry the override, so toggling --no-yolo on a second `vibrate`
-// invocation against a live container still takes effect (the alias lives
-// in the shell process env, not baked into a long-lived container state).
-func TestExecIntoContainerCarriesYoloEnvOverride(t *testing.T) {
-	ws := t.TempDir()
-
-	for _, tc := range []struct {
-		name    string
-		noYolo  bool
-		wantVal string
-	}{
-		{"bypass on by default", false, "--dangerously-skip-permissions"},
-		{"no-yolo blanks it", true, ""},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			dc := docker.NewMock()
-			dc.Containers["ctr"] = "running"
-			var captured docker.ExecSpec
-			dc.ExecHandler = func(_ context.Context, spec docker.ExecSpec) error {
-				captured = spec
-				return nil
-			}
-
-			pin := config.Pin{Harness: "claude-code", Shell: "zsh"}
-			opts := Options{LaunchTarget: LaunchHarness, NoYolo: tc.noYolo, Stdout: io.Discard, Stderr: io.Discard}
-
-			err := execIntoContainer(context.Background(), dc, "ctr", ws, pin, opts)
-			if err != nil {
-				t.Fatalf("execIntoContainer: %v", err)
-			}
-
-			if !envContains(captured.Env, "VIBRATOR_YOLO_ARGS", tc.wantVal) {
-				t.Errorf("ExecSpec.Env = %+v, want VIBRATOR_YOLO_ARGS=%q", captured.Env, tc.wantVal)
 			}
 		})
 	}

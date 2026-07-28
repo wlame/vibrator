@@ -1,0 +1,41 @@
+Image:         img:tag
+ContainerName: ctr
+Hostname:      vibrate-001
+WorkingDir:    $WSDIR
+Interactive:   true
+Detach:        false
+Remove:        false
+Privileged:    false
+Init:          true
+Network:       
+ShmSize:       2g
+SecurityOpts:
+CapAdd:
+GroupAdd:
+AddHosts:
+  host.docker.internal:host-gateway
+Volumes:
+  $WSDIR:$WSDIR
+  $HOME/.aws:/home/vibrator-test/.aws:ro
+  $HOME/.codex/agents:/home/vibrator-test/.codex/agents.host:ro
+  $HOME/.codex/auth.json:/home/vibrator-test/.codex/auth.json
+  $HOME/.codex/config.toml:/home/vibrator-test/.codex/config.host.toml:ro
+  $HOME/.codex/sessions:/home/vibrator-test/.codex/sessions
+  $HOME/.gitconfig:/home/vibrator-test/.gitconfig:ro
+Env:
+  OPENAI_API_KEY=ollama
+  OPENAI_BASE_URL=http://host.docker.internal:11434/v1
+  VIBRATOR_YOLO_ARGS=--dangerously-bypass-approvals-and-sandbox
+  WORKSPACE_PATH=$WSDIR
+Labels:
+  vibrator.dind=false
+  vibrator.harness=codex
+  vibrator.identity=
+  vibrator.managed=true
+  vibrator.mounts=
+  vibrator.path=$WSDIR
+  vibrator.workspace=d500333a
+Cmd:
+  /usr/local/bin/claude-exec
+  codex
+  --dangerously-bypass-approvals-and-sandbox

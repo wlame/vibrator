@@ -1,0 +1,50 @@
+Image:         img:tag
+ContainerName: ctr
+Hostname:      vibrate-001
+WorkingDir:    $WSDIR
+Interactive:   true
+Detach:        false
+Remove:        false
+Privileged:    false
+Init:          true
+Network:       
+ShmSize:       2g
+SecurityOpts:
+CapAdd:
+GroupAdd:
+AddHosts:
+  host.docker.internal:host-gateway
+Volumes:
+  $WSDIR/extra-mount-ro:$WSDIR/extra-mount-ro:ro
+  $WSDIR/extra-mount-rw:$WSDIR/extra-mount-rw
+  $WSDIR:$WSDIR
+  $HOME/.aws:/home/vibrator-test/.aws:ro
+  $HOME/.claude.json:/home/vibrator-test/.claude.host.json:ro
+  $HOME/.claude/file-history:/home/vibrator-test/.claude/file-history
+  $HOME/.claude/hooks:/home/vibrator-test/.claude/hooks:ro
+  $HOME/.claude/paste-cache:/home/vibrator-test/.claude/paste-cache
+  $HOME/.claude/projects/$WSDIR_ENCODED:/home/vibrator-test/.claude/projects/$WSDIR_ENCODED
+  $HOME/.claude/rules:/home/vibrator-test/.claude/rules-host:ro
+  $HOME/.claude/sessions:/home/vibrator-test/.claude/sessions
+  $HOME/.claude/settings.json:/home/vibrator-test/.claude/settings.host.json:ro
+  $HOME/.claude/tasks:/home/vibrator-test/.claude/tasks
+  $HOME/.gitconfig:/home/vibrator-test/.gitconfig:ro
+Env:
+  VIBRATOR_YOLO_ARGS=--dangerously-skip-permissions
+  WORKSPACE_PATH=$WSDIR
+Labels:
+  vibrator.dind=false
+  vibrator.harness=claude-code
+  vibrator.identity=
+  vibrator.managed=true
+  vibrator.mounts=$MOUNTS_FP
+  vibrator.path=$WSDIR
+  vibrator.workspace=10e0bcb7
+Cmd:
+  /usr/local/bin/claude-exec
+  claude
+  --dangerously-skip-permissions
+  --add-dir
+  $WSDIR/extra-mount-ro
+  --add-dir
+  $WSDIR/extra-mount-rw

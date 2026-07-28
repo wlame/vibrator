@@ -28,6 +28,8 @@ Volumes:
   $HOME/.claude/tasks:/home/vibrator-test/.claude/tasks
   $HOME/.gitconfig:/home/vibrator-test/.gitconfig:ro
 Env:
+  BAZ=host-indirect-value
+  BRAVE_API_KEY=brave-test-fake-key
   FOO=bar
   VIBRATOR_YOLO_ARGS=--dangerously-skip-permissions
   WORKSPACE_PATH=$WSDIR

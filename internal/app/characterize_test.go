@@ -21,20 +21,27 @@ import (
 	"strings"
 	"testing"
 
+	vibrator "github.com/wlame/vibrator"
 	"github.com/wlame/vibrator/internal/config"
 	"github.com/wlame/vibrator/internal/docker"
+	"github.com/wlame/vibrator/internal/extensions"
+	"github.com/wlame/vibrator/internal/mount"
 	"github.com/wlame/vibrator/internal/workspace"
 )
 
 var updateCharacterize = flag.Bool("update-characterize", false,
 	"rewrite the characterization goldens instead of comparing")
 
+// mountsFingerprintPlaceholder replaces the literal value of the
+// "vibrator.mounts" label (see normalize's mountsFP parameter).
+const mountsFingerprintPlaceholder = "$MOUNTS_FP"
+
 // normalize replaces host-specific and run-specific values with stable
 // placeholders so the goldens reproduce on any machine AND across repeated
 // runs on the same machine. Keep this list MINIMAL — over-normalizing hides
 // the very changes this test exists to catch.
 //
-// wsDir must be normalized (not just $HOME/$UID/$GID) because it comes from
+// wsDir must be normalized (not just $HOME) because it comes from
 // t.TempDir(), which embeds a fresh random directory name on every process
 // run. Without this, the workspace volume, WORKSPACE_PATH, WorkingDir, and
 // the vibrator.path label would never byte-match a previously recorded
@@ -42,7 +49,21 @@ var updateCharacterize = flag.Bool("update-characterize", false,
 // entire point of this test. Replaced before $HOME since on some systems
 // TMPDIR lives under the home directory, and wsDir is the more specific
 // (longer) path of the two.
-func normalize(s, wsDir string) string {
+//
+// This function deliberately does NOT normalize os.Getuid()/os.Getgid():
+// runContainer never threads either value into docker.RunSpec (HostUID/
+// HostGID only reach dockerfile.BuildSpec, a build-time concern this test
+// doesn't exercise), so a $UID/$GID substitution here would never match
+// anything and was dead weight — worse, on a host where the decimal UID or
+// GID happened to collide with an unrelated number elsewhere in the spec
+// (a port, a mount mode, part of a hash), it would silently mangle that
+// unrelated value instead of a real host identifier. Confirmed dead by
+// checking the DinD case specifically: buildDockerSocketMount's GroupAdd is
+// the docker socket's OWNING gid (991 on the machine these goldens were
+// generated on), not the test process's os.Getgid() (20) — the two are
+// unrelated, so even the one case that emits a raw gid into the spec
+// doesn't make use of this substitution.
+func normalize(s, wsDir, mountsFP string) string {
 	s = strings.ReplaceAll(s, wsDir, "$WSDIR")
 	// claude-code's HostMounts (claudecode.encodedProjectDir) derives a
 	// projects/<encoded> mount name from the workspace path by replacing
@@ -56,15 +77,35 @@ func normalize(s, wsDir string) string {
 	if home, err := os.UserHomeDir(); err == nil && home != "" {
 		s = strings.ReplaceAll(s, home, "$HOME")
 	}
-	s = strings.ReplaceAll(s, fmt.Sprintf("%d", os.Getuid()), "$UID")
-	s = strings.ReplaceAll(s, fmt.Sprintf("%d", os.Getgid()), "$GID")
+	// mount.Fingerprint (labels.go's mountsLabelKey) SHA-256-hashes each
+	// resolved mount's absolute Path — which, for the user-mounts case,
+	// lives under wsDir (see userMountRO/userMountRW below). Hashing
+	// destroys the wsDir substring the replacement above relies on, so a
+	// fresh t.TempDir() suffix on every process run would otherwise leak
+	// straight into the "vibrator.mounts" label and break byte-matching
+	// across runs — mirroring exactly the failure mode wsDir's own
+	// normalization exists to prevent, just one hash function removed from
+	// being fixable by simple substring replacement. The caller
+	// (renderRunSpec) computes the SAME fingerprint independently (calling
+	// the exported mount.Fingerprint on the same resolved set), so this
+	// substitution always finds and neutralizes it, on any case, any
+	// machine, any run.
+	if mountsFP != "" {
+		s = strings.ReplaceAll(s, mountsFP, mountsFingerprintPlaceholder)
+	}
 	return s
 }
 
 // renderRunSpec serializes a RunSpec deterministically. Stdin/Stdout/Stderr
 // are io interfaces and are deliberately excluded — they carry no behaviour
 // this refactor can change, and they are not serializable.
-func renderRunSpec(spec docker.RunSpec, wsDir string) string {
+//
+// mountsFP is this run's expected "vibrator.mounts" label value — the
+// caller computes it independently via mount.Fingerprint on the same
+// resolved mount set runContainer used — or "" for cases with no
+// pin.Mounts. See normalize's mountsFP doc for why this can't be derived
+// from wsDir alone.
+func renderRunSpec(spec docker.RunSpec, wsDir, mountsFP string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "Image:         %s\n", spec.Image)
 	fmt.Fprintf(&b, "ContainerName: %s\n", spec.ContainerName)
@@ -113,7 +154,7 @@ func renderRunSpec(spec docker.RunSpec, wsDir string) string {
 	for _, c := range spec.Cmd {
 		fmt.Fprintf(&b, "  %s\n", c)
 	}
-	return normalize(b.String(), wsDir)
+	return normalize(b.String(), wsDir, mountsFP)
 }
 
 // buildFixtureHome creates a temp directory seeded with exactly the
@@ -206,7 +247,9 @@ func buildFixtureHome(t *testing.T) string {
 // developer machine (or CI runner) with e.g. ANTHROPIC_API_KEY exported gets
 // a golden comparison that embeds a real credential, and running
 // -update-characterize on such a machine would commit that credential into
-// internal/app/testdata/characterize/*.golden.
+// internal/app/testdata/characterize/*.golden. t.Setenv-ing every one of
+// these to "" per subtest closes that hole and makes the goldens reproduce
+// identically regardless of the host's ambient environment.
 //
 // MAINTENANCE: a harness that adds a new entry to its AuthEnvVars() needs a
 // matching entry in this list, or that var's ambient host value leaks into
@@ -228,10 +271,40 @@ func TestCharacterizeRunSpec(t *testing.T) {
 	wsDir := t.TempDir()
 	fixtureHome := buildFixtureHome(t)
 
+	// Fixture directories for the user-mounts case (b): mountVolumes,
+	// mountDirs, and announceMounts are otherwise never exercised (see
+	// case "claude-code-with-user-mounts" below) because no case sets
+	// pin.Mounts. mount.ResolveAll requires each entry to already exist as
+	// a directory, so these must be created before the case referencing
+	// them runs. Nested under wsDir (not a separate t.TempDir()) so the
+	// existing wsDir normalization in normalize() covers them too — a
+	// second independent t.TempDir() would embed its own fresh random
+	// suffix that nothing here strips out, breaking cross-run reproducibility.
+	userMountRO := filepath.Join(wsDir, "extra-mount-ro")
+	userMountRW := filepath.Join(wsDir, "extra-mount-rw")
+	for _, d := range []string{userMountRO, userMountRW} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatalf("user-mount fixture: mkdir %s: %v", d, err)
+		}
+	}
+
+	// Loaded once (not per-case) so filtering pin.Extensions into
+	// []*extensions.Entry for runContainer's enabledExts parameter is cheap
+	// for every case, not just the one that sets pin.Extensions.
+	allExts, err := extensions.LoadAll(vibrator.ExtensionsFS)
+	if err != nil {
+		t.Fatalf("load embedded extensions: %v", err)
+	}
+
 	cases := []struct {
 		name string
 		pin  config.Pin
 		opts Options
+		// extraEnv sets additional host env vars (via t.Setenv) this case's
+		// coverage depends on — e.g. an extension's declared auth.env, or
+		// the host var a pin.Env "$NAME" indirection resolves against.
+		// Applied after the credential scrub, so a name here always wins.
+		extraEnv map[string]string
 	}{
 		{
 			name: "claude-code-minimal",
@@ -259,15 +332,31 @@ func TestCharacterizeRunSpec(t *testing.T) {
 			opts: Options{},
 		},
 		{
+			// brave-search is included specifically because it declares
+			// `auth.env: BRAVE_API_KEY` in extensions/claude-code/brave-search.md
+			// — serena and context7 alone left buildContainerEnv's
+			// extension-auth-env forwarding loop dead code, since enabledExts
+			// was always passed as nil regardless of pin.Extensions (see the
+			// runContainer call below, which now derives enabledExts from
+			// allExts instead of hardcoding nil). BAZ's "$..." value exercises
+			// the pin.Env host-indirection branch (FOO alone only covered the
+			// literal-value branch).
 			name: "claude-code-with-env-and-extensions",
 			pin: config.Pin{
 				Harness:    "claude-code",
 				Profile:    "full",
 				Shell:      "zsh",
-				Extensions: []string{"serena", "context7"},
-				Env:        map[string]string{"FOO": "bar"},
+				Extensions: []string{"serena", "context7", "brave-search"},
+				Env: map[string]string{
+					"FOO": "bar",
+					"BAZ": "$VIBRATOR_TEST_HOST_INDIRECT",
+				},
 			},
 			opts: Options{},
+			extraEnv: map[string]string{
+				"BRAVE_API_KEY":               "brave-test-fake-key",
+				"VIBRATOR_TEST_HOST_INDIRECT": "host-indirect-value",
+			},
 		},
 		{
 			name: "opencode-frontend",
@@ -284,6 +373,62 @@ func TestCharacterizeRunSpec(t *testing.T) {
 			pin:  config.Pin{Harness: "kimi-code", Profile: "minimal", Shell: "zsh"},
 			opts: Options{},
 		},
+		{
+			// (a) LoginMode is structurally different from every other case:
+			// Detach:true, Cmd:["sleep","infinity"], no Interactive — see the
+			// `if opts.LoginMode` branch in runContainer (launch.go). Every
+			// other case leaves LoginMode at its zero value (false), so
+			// without this case that entire branch was exercised by nothing —
+			// a planted change inside it would pass all 8 original subtests.
+			// claude-code is used because it's the harness with a non-nil
+			// LoginFlow, matching how --login is actually gated in practice.
+			name: "claude-code-login-mode",
+			pin:  config.Pin{Harness: "claude-code", Profile: "minimal", Shell: "zsh"},
+			opts: Options{LoginMode: true},
+		},
+		{
+			// (b) User mounts (pin.Mounts / --mount) had zero coverage: no
+			// other case sets pin.Mounts, so mountVolumes, mountDirs,
+			// announceMounts, and harnessAutoAddsDirs only ever ran the
+			// empty-slice path. claude-code is used (not codex/opencode/pi)
+			// because it's the only harness whose ExtraDirArgs actually
+			// returns `--add-dir <path>` args (see claudecode.go) —
+			// harnessAutoAddsDirs is true here, exercising the Cmd-argv side
+			// of the mount plumbing too, not just the Volumes side. One :ro
+			// and one :rw entry cover both ReadOnly branches of
+			// mount.Resolved.
+			name: "claude-code-with-user-mounts",
+			pin: config.Pin{
+				Harness: "claude-code",
+				Profile: "full",
+				Shell:   "zsh",
+				Mounts:  []string{userMountRO + ":ro", userMountRW + ":rw"},
+			},
+			opts: Options{},
+		},
+		{
+			// (c) pin.LLM had zero coverage: resolveAPIKey and every
+			// harness's LLMEnvVars were never exercised. codex is a
+			// provider-agnostic harness (SupportsLLMProvider() == true).
+			// ollama needs no credential (resolveAPIKey short-circuits to
+			// ("", nil) for local providers — see launch.go), so this case
+			// covers the LLM plumbing without involving any secret-shaped
+			// value. BaseURL is set so codex.LLMEnvVars' baseURL-present
+			// branch (OPENAI_BASE_URL = baseURL + "/v1") is covered too, not
+			// just the local-provider api-key branch.
+			name: "codex-with-llm-ollama",
+			pin: config.Pin{
+				Harness: "codex",
+				Profile: "backend",
+				Shell:   "bash",
+				LLM: &config.LLMSpec{
+					Provider: "ollama",
+					Model:    "qwen2.5-coder:7b",
+					BaseURL:  "http://host.docker.internal:11434",
+				},
+			},
+			opts: Options{},
+		},
 	}
 
 	for _, tc := range cases {
@@ -297,8 +442,8 @@ func TestCharacterizeRunSpec(t *testing.T) {
 			t.Setenv("HOME", fixtureHome)
 
 			// Scrub every credential env var a harness's AuthEnvVars() might
-			// read (see scrubbedCredentialEnvVars) to empty — CRITICAL:
-			// without this, buildContainerEnv forwards whatever
+			// read (see scrubbedCredentialEnvVars) to a fixed, empty value —
+			// CRITICAL: without this, buildContainerEnv forwards whatever
 			// ANTHROPIC_API_KEY/OPENAI_API_KEY/etc. happen to be exported on
 			// the machine running this test VERBATIM into the captured
 			// RunSpec (see AuthEnvVars' os.Getenv calls in
@@ -321,6 +466,43 @@ func TestCharacterizeRunSpec(t *testing.T) {
 			// probing of the (also-redirected) $HOME, not an arbitrary host
 			// override.
 			t.Setenv("DOCKER_HOST", "")
+			// Case-specific host env this case's coverage depends on (an
+			// extension's auth.env, or a pin.Env "$NAME" indirection
+			// target) — applied last so it always wins over the blanket
+			// scrub above.
+			for name, val := range tc.extraEnv {
+				t.Setenv(name, val)
+			}
+
+			// Resolve pin.Extensions into the []*extensions.Entry shape
+			// runContainer expects for enabledExts — mirrors how the real
+			// CLI resolves enabled extensions before calling runContainer
+			// (see app.go). Every case previously passed a hardcoded nil
+			// here regardless of pin.Extensions, which left
+			// buildContainerEnv's extension-auth-env forwarding loop
+			// (launch.go) dead code even in the one case that set
+			// pin.Extensions.
+			var enabledExts []*extensions.Entry
+			for _, id := range tc.pin.Extensions {
+				e, ok := allExts[tc.pin.Harness+"/"+id]
+				if !ok {
+					t.Fatalf("extensions fixture: %s/%s not found in embedded catalogue", tc.pin.Harness, id)
+				}
+				enabledExts = append(enabledExts, e)
+			}
+
+			// Independently compute the "vibrator.mounts" label value
+			// runContainer will derive from tc.pin.Mounts — see
+			// renderRunSpec's mountsFP doc and normalize's matching comment
+			// for why this can't be recovered by string substitution alone.
+			var mountsFP string
+			if len(tc.pin.Mounts) > 0 {
+				resolved, err := mount.ResolveAll(tc.pin.Mounts, wsDir)
+				if err != nil {
+					t.Fatalf("resolve mounts for fingerprint: %v", err)
+				}
+				mountsFP = mount.Fingerprint(resolved)
+			}
 
 			var captured docker.RunSpec
 			seen := false
@@ -354,14 +536,14 @@ func TestCharacterizeRunSpec(t *testing.T) {
 			}
 
 			if err := runContainer(context.Background(), dc,
-				"img:tag", "ctr", wsDir, ws, tc.pin, nil, opts); err != nil {
+				"img:tag", "ctr", wsDir, ws, tc.pin, enabledExts, opts); err != nil {
 				t.Fatalf("runContainer: %v", err)
 			}
 			if !seen {
 				t.Fatal("RunHandler never fired — no RunSpec was assembled")
 			}
 
-			got := renderRunSpec(captured, wsDir)
+			got := renderRunSpec(captured, wsDir, mountsFP)
 			goldPath := filepath.Join("testdata", "characterize", tc.name+".golden")
 
 			if *updateCharacterize {

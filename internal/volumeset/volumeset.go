@@ -76,6 +76,12 @@ func Build(req Request, stderr io.Writer) Result {
 	if v, ok := buildGPGAgentMount(); ok {
 		out.Volumes = append(out.Volumes, v)
 	}
+	// D8: Docker-in-Docker. Opt-in via --dind because mounting the
+	// host's docker socket is a security-sensitive choice (effectively
+	// equivalent to host root once you can `docker run --privileged`).
+	// When enabled, mount the auto-detected socket and pass the host
+	// docker group's GID via --group-add so the unprivileged user can
+	// actually use the socket without sudo.
 	if req.DinD {
 		if v, gid, ok := buildDockerSocketMount(stderr); ok {
 			out.Volumes = append(out.Volumes, v)

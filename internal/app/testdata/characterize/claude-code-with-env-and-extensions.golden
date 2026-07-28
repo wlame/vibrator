@@ -15,16 +15,18 @@ GroupAdd:
 AddHosts:
   host.docker.internal:host-gateway
 Volumes:
-  $HOME/.claude.json:$HOME/.claude.host.json:ro
-  $HOME/.claude/file-history:$HOME/.claude/file-history
-  $HOME/.claude/hooks:$HOME/.claude/hooks:ro
-  $HOME/.claude/paste-cache:$HOME/.claude/paste-cache
-  $HOME/.claude/rules:$HOME/.claude/rules-host:ro
-  $HOME/.claude/sessions:$HOME/.claude/sessions
-  $HOME/.claude/settings.json:$HOME/.claude/settings.host.json:ro
-  $HOME/.claude/tasks:$HOME/.claude/tasks
-  $HOME/.gitconfig:$HOME/.gitconfig:ro
   $WSDIR:$WSDIR
+  $HOME/.aws:/home/vibrator-test/.aws:ro
+  $HOME/.claude.json:/home/vibrator-test/.claude.host.json:ro
+  $HOME/.claude/file-history:/home/vibrator-test/.claude/file-history
+  $HOME/.claude/hooks:/home/vibrator-test/.claude/hooks:ro
+  $HOME/.claude/paste-cache:/home/vibrator-test/.claude/paste-cache
+  $HOME/.claude/projects/$WSDIR_ENCODED:/home/vibrator-test/.claude/projects/$WSDIR_ENCODED
+  $HOME/.claude/rules:/home/vibrator-test/.claude/rules-host:ro
+  $HOME/.claude/sessions:/home/vibrator-test/.claude/sessions
+  $HOME/.claude/settings.json:/home/vibrator-test/.claude/settings.host.json:ro
+  $HOME/.claude/tasks:/home/vibrator-test/.claude/tasks
+  $HOME/.gitconfig:/home/vibrator-test/.gitconfig:ro
 Env:
   FOO=bar
   VIBRATOR_YOLO_ARGS=--dangerously-skip-permissions

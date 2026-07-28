@@ -16,9 +16,13 @@ GroupAdd:
 AddHosts:
   host.docker.internal:host-gateway
 Volumes:
-  $HOME/.codex/sessions:$HOME/.codex/sessions
-  $HOME/.gitconfig:$HOME/.gitconfig:ro
   $WSDIR:$WSDIR
+  $HOME/.aws:/home/vibrator-test/.aws:ro
+  $HOME/.codex/agents:/home/vibrator-test/.codex/agents.host:ro
+  $HOME/.codex/auth.json:/home/vibrator-test/.codex/auth.json
+  $HOME/.codex/config.toml:/home/vibrator-test/.codex/config.host.toml:ro
+  $HOME/.codex/sessions:/home/vibrator-test/.codex/sessions
+  $HOME/.gitconfig:/home/vibrator-test/.gitconfig:ro
   /var/run/docker.sock:/var/run/docker.sock
 Env:
   VIBRATOR_YOLO_ARGS=--dangerously-bypass-approvals-and-sandbox

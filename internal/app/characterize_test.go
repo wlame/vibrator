@@ -44,6 +44,15 @@ var updateCharacterize = flag.Bool("update-characterize", false,
 // (longer) path of the two.
 func normalize(s, wsDir string) string {
 	s = strings.ReplaceAll(s, wsDir, "$WSDIR")
+	// claude-code's HostMounts (claudecode.encodedProjectDir) derives a
+	// projects/<encoded> mount name from the workspace path by replacing
+	// "/" with "-". That transformed string no longer contains the literal
+	// wsDir substring replaced just above (slashes became dashes), so
+	// without this second substitution the mount path would embed
+	// t.TempDir()'s fresh random suffix straight into the golden and the
+	// test would never byte-match across repeated runs — the same failure
+	// mode the wsDir replacement above exists to prevent.
+	s = strings.ReplaceAll(s, strings.ReplaceAll(wsDir, "/", "-"), "$WSDIR_ENCODED")
 	if home, err := os.UserHomeDir(); err == nil && home != "" {
 		s = strings.ReplaceAll(s, home, "$HOME")
 	}
@@ -107,8 +116,91 @@ func renderRunSpec(spec docker.RunSpec, wsDir string) string {
 	return normalize(b.String(), wsDir)
 }
 
+// buildFixtureHome creates a temp directory seeded with exactly the
+// on-disk shape that the five harnesses' HostMounts (claudecode.go,
+// codex.go, opencode.go, pi.go, kimicode.go) and launch.go's
+// buildOptionalMounts probe for under $HOME. TestCharacterizeRunSpec
+// points $HOME at this directory (see t.Setenv below) instead of the
+// developer's real home.
+//
+// Without this seeding, hostMountsToVolumes would find almost none of
+// the MountFileIfExists / MountDirIfExists sources on a fresh $HOME, the
+// RunSpec.Volumes list would collapse to nearly the bare workspace bind,
+// and this test would stop covering the mount-assembly logic that
+// internal/volumeset (Task 2) is about to refactor — precisely the
+// coverage this characterization test exists to protect.
+//
+// MountDirEnsure sources (session-persist dirs: .claude/{file-history,
+// sessions,tasks,paste-cache,projects/<encoded>}, .codex/sessions,
+// .local/share/opencode/storage, .pi/agent/sessions, .kimi-code/sessions)
+// are deliberately NOT pre-created here — the production code creates
+// them on demand, and doing so now lands inside this disposable temp
+// directory instead of the developer's real home.
+//
+// Maintenance note: a harness that gains a new HostMount (or launch.go a
+// new optional mount) needs a matching fixture entry here, or the new
+// mount will silently never fire in this test.
+func buildFixtureHome(t *testing.T) string {
+	t.Helper()
+	home := t.TempDir()
+
+	mustDir := func(rel string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Join(home, rel), 0o755); err != nil {
+			t.Fatalf("fixture home: mkdir %s: %v", rel, err)
+		}
+	}
+	mustFile := func(rel string) {
+		t.Helper()
+		full := filepath.Join(home, rel)
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatalf("fixture home: mkdir for %s: %v", rel, err)
+		}
+		if err := os.WriteFile(full, []byte("{}"), 0o644); err != nil {
+			t.Fatalf("fixture home: write %s: %v", rel, err)
+		}
+	}
+
+	// claude-code (claudecode.go HostMounts D1-D4): MountFileIfExists /
+	// MountDirIfExists sources only.
+	mustFile(".claude.json")
+	mustFile(".claude/settings.json")
+	mustDir(".claude/rules")
+	mustDir(".claude/hooks")
+
+	// codex (codex.go HostMounts): auth.json + config.toml are
+	// MountFileIfExists; agents/ is MountDirIfExists.
+	mustFile(".codex/auth.json")
+	mustFile(".codex/config.toml")
+	mustDir(".codex/agents")
+
+	// opencode (opencode.go HostMounts): auth.json is MountFileIfExists;
+	// the config dir is MountDirIfExists.
+	mustFile(".local/share/opencode/auth.json")
+	mustDir(".config/opencode")
+
+	// pi (pi.go HostMounts): the whole ~/.pi tree mounts as a read-only
+	// sidecar whenever the directory exists (MountDirIfExists); agent/
+	// auth.json is a separate MountFileIfExists probe. Creating the file
+	// also brings .pi and .pi/agent into existence as directories.
+	mustFile(".pi/agent/auth.json")
+
+	// kimi-code (kimicode.go HostMounts): same whole-tree sidecar shape
+	// as pi (MountDirIfExists), no separate file probe.
+	mustDir(".kimi-code")
+
+	// launch.go buildOptionalMounts: D6 AWS credentials passthrough
+	// (directory) and D6b global gitconfig passthrough (regular file;
+	// suppressed only by the with-identity case's [identity] block).
+	mustDir(".aws")
+	mustFile(".gitconfig")
+
+	return home
+}
+
 func TestCharacterizeRunSpec(t *testing.T) {
 	wsDir := t.TempDir()
+	fixtureHome := buildFixtureHome(t)
 
 	cases := []struct {
 		name string
@@ -170,6 +262,14 @@ func TestCharacterizeRunSpec(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			// Point $HOME at the deterministic fixture built above instead
+			// of the developer's real home — see buildFixtureHome. Set per
+			// subtest (not once for the whole test) because t.Setenv scopes
+			// to the T it's called on; this test never calls t.Parallel(),
+			// so overriding here is safe and auto-restores when this
+			// subtest returns.
+			t.Setenv("HOME", fixtureHome)
+
 			var captured docker.RunSpec
 			seen := false
 			dc := &docker.Mock{
@@ -184,6 +284,16 @@ func TestCharacterizeRunSpec(t *testing.T) {
 			opts.Stdout = os.Stdout
 			opts.Stderr = os.Stderr
 			opts.Stdin = strings.NewReader("")
+			// Fix the container username instead of letting defaultUsername
+			// fall through to HostUsername() (the real OS user running the
+			// test). hostMountsToVolumes/buildOptionalMounts build the
+			// container-side mount path as "/home/" + that username, so
+			// leaving it derived would embed the real machine's identity in
+			// the golden — on the developer's own box it happens to read
+			// back as $HOME (coincidentally matching os.UserHomeDir()'s
+			// basename), but on any other box/CI user it wouldn't, breaking
+			// exactly the cross-machine reproducibility this test needs.
+			opts.Username = "vibrator-test"
 
 			ws := workspace.Spec{
 				Harness: tc.pin.Harness,

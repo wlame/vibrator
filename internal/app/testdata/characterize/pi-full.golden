@@ -15,10 +15,12 @@ GroupAdd:
 AddHosts:
   host.docker.internal:host-gateway
 Volumes:
-  $HOME/.gitconfig:$HOME/.gitconfig:ro
-  $HOME/.pi/agent/sessions:$HOME/.pi/agent/sessions
-  $HOME/.pi:$HOME/.pi.host:ro
   $WSDIR:$WSDIR
+  $HOME/.aws:/home/vibrator-test/.aws:ro
+  $HOME/.gitconfig:/home/vibrator-test/.gitconfig:ro
+  $HOME/.pi/agent/auth.json:/home/vibrator-test/.pi/agent/auth.json
+  $HOME/.pi/agent/sessions:/home/vibrator-test/.pi/agent/sessions
+  $HOME/.pi:/home/vibrator-test/.pi.host:ro
 Env:
   VIBRATOR_YOLO_ARGS=
   WORKSPACE_PATH=$WSDIR

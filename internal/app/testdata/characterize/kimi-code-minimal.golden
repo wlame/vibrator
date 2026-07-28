@@ -15,10 +15,11 @@ GroupAdd:
 AddHosts:
   host.docker.internal:host-gateway
 Volumes:
-  $HOME/.gitconfig:$HOME/.gitconfig:ro
-  $HOME/.kimi-code/sessions:$HOME/.kimi-code/sessions
-  $HOME/.kimi-code:$HOME/.kimi-code.host:ro
   $WSDIR:$WSDIR
+  $HOME/.aws:/home/vibrator-test/.aws:ro
+  $HOME/.gitconfig:/home/vibrator-test/.gitconfig:ro
+  $HOME/.kimi-code/sessions:/home/vibrator-test/.kimi-code/sessions
+  $HOME/.kimi-code:/home/vibrator-test/.kimi-code.host:ro
 Env:
   VIBRATOR_YOLO_ARGS=--yolo
   WORKSPACE_PATH=$WSDIR

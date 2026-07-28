@@ -15,9 +15,12 @@ GroupAdd:
 AddHosts:
   host.docker.internal:host-gateway
 Volumes:
-  $HOME/.gitconfig:$HOME/.gitconfig:ro
-  $HOME/.local/share/opencode/storage:$HOME/.local/share/opencode/storage
   $WSDIR:$WSDIR
+  $HOME/.aws:/home/vibrator-test/.aws:ro
+  $HOME/.config/opencode:/home/vibrator-test/.config/opencode.host:ro
+  $HOME/.gitconfig:/home/vibrator-test/.gitconfig:ro
+  $HOME/.local/share/opencode/auth.json:/home/vibrator-test/.local/share/opencode/auth.json
+  $HOME/.local/share/opencode/storage:/home/vibrator-test/.local/share/opencode/storage
 Env:
   VIBRATOR_YOLO_ARGS=
   WORKSPACE_PATH=$WSDIR

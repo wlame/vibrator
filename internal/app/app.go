@@ -46,6 +46,7 @@ import (
 	"github.com/wlame/vibrator/internal/feature"
 	"github.com/wlame/vibrator/internal/harness"
 	"github.com/wlame/vibrator/internal/hostprobe"
+	"github.com/wlame/vibrator/internal/launchtarget"
 	"github.com/wlame/vibrator/internal/lockfile"
 	"github.com/wlame/vibrator/internal/mount"
 	"github.com/wlame/vibrator/internal/profile"
@@ -53,22 +54,21 @@ import (
 	"github.com/wlame/vibrator/internal/workspace"
 )
 
-// LaunchTarget selects which command the orchestrator exec's inside
-// the container. The default (LaunchHarness, also represented by the
-// zero value "") preserves the new "bare vibrate launches the agent"
-// UX; LaunchShell keeps the escape-hatch behaviour previously offered
-// by bare vibrate.
-type LaunchTarget string
+// LaunchTarget selects which command the orchestrator exec's inside the
+// container. See internal/launchtarget for the type itself; aliased here
+// so internal/cli (which references app.LaunchTarget / app.LaunchHarness /
+// app.LaunchShell) keeps working unchanged.
+type LaunchTarget = launchtarget.Target
 
 const (
 	// LaunchHarness exec's the harness's own CLI (claude / codex /
 	// opencode / pi). The default for `vibrate` and `vibrate run`.
-	LaunchHarness LaunchTarget = "harness"
+	LaunchHarness = launchtarget.Harness
 
 	// LaunchShell exec's the user's shell instead. Triggered by
 	// `vibrate shell`; preserves the legacy "drop me in a shell"
 	// behaviour for debugging, installing extras, one-off commands.
-	LaunchShell LaunchTarget = "shell"
+	LaunchShell = launchtarget.Shell
 )
 
 // dindLabelKey is the container label that records whether a container
@@ -117,16 +117,6 @@ func mountsFingerprint(pin config.Pin, wsDir string) (string, error) {
 		return "", err
 	}
 	return mount.Fingerprint(rs), nil
-}
-
-// effectiveLaunchTarget normalizes the zero-value to LaunchHarness so
-// downstream consumers can branch on a known value without a special
-// case for the empty string.
-func (lt LaunchTarget) effective() LaunchTarget {
-	if lt == "" {
-		return LaunchHarness
-	}
-	return lt
 }
 
 // Options bundles the flag state passed from the CLI layer. Mirrors

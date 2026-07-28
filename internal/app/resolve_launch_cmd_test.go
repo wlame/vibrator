@@ -99,27 +99,6 @@ func TestResolveLaunchCmd_UnknownHarnessFails(t *testing.T) {
 	}
 }
 
-func TestLaunchTarget_EffectiveNormalization(t *testing.T) {
-	cases := []struct {
-		in   LaunchTarget
-		want LaunchTarget
-	}{
-		{"", LaunchHarness}, // zero value → harness
-		{LaunchHarness, LaunchHarness},
-		{LaunchShell, LaunchShell},
-		// Unknown values pass through; resolveLaunchCmd errors on them
-		// downstream rather than silently picking a default.
-		{"weird", "weird"},
-	}
-	for _, tc := range cases {
-		t.Run(string(tc.in), func(t *testing.T) {
-			if got := tc.in.effective(); got != tc.want {
-				t.Errorf("effective(%q) = %q, want %q", tc.in, got, tc.want)
-			}
-		})
-	}
-}
-
 func TestResolveLaunchCmd_UnknownTargetErrors(t *testing.T) {
 	pin := config.Pin{Harness: "claude-code"}
 	_, err := resolveLaunchCmd(pin, Options{LaunchTarget: "weird"}, nil)

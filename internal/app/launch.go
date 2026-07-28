@@ -427,7 +427,7 @@ func verifyContainerRunning(ctx context.Context, dc docker.Client, containerName
 // registered harness has no LaunchCommand (a programming bug — every
 // harness must declare one).
 func resolveLaunchCmd(pin config.Pin, opts Options, extraDirs []string) ([]string, error) {
-	switch opts.LaunchTarget.effective() {
+	switch opts.LaunchTarget.Effective() {
 	case LaunchShell:
 		shell := pin.Shell
 		if shell == "" {
@@ -451,7 +451,7 @@ func resolveLaunchCmd(pin config.Pin, opts Options, extraDirs []string) ([]strin
 		return append([]string{"/usr/local/bin/claude-exec"}, argv...), nil
 	}
 
-	// Unreachable — effective() normalizes "" to LaunchHarness.
+	// Unreachable — Effective() normalizes "" to LaunchHarness.
 	return nil, fmt.Errorf("unknown launch target %q", opts.LaunchTarget)
 }
 

@@ -1,7 +1,8 @@
+package app
+
 // Package app: launch-plan display — the pre-flight banner shown before
 // any docker work happens, plus the small formatting, TTY-detection, and
 // stale-image rebuild-prompt helpers it depends on.
-package app
 
 import (
 	"bufio"

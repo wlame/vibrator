@@ -1,7 +1,8 @@
+package app
+
 // Package app: dockerfile + workspace spec resolution — turning a pin
 // plus CLI flags into the concrete dockerfile.Spec and workspace.Spec the
 // rest of the orchestrator builds and runs.
-package app
 
 import (
 	"fmt"

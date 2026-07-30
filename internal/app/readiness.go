@@ -1,7 +1,8 @@
+package app
+
 // Package app: launch readiness — integration LaunchCheck evaluation (with
 // optional inline bootstrap) and ensuring a local LLM provider is up before
 // the container starts.
-package app
 
 import (
 	"context"

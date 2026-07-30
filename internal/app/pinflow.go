@@ -1,7 +1,8 @@
+package app
+
 // Package app: pin lifecycle — loading the workspace's pin, applying CLI
 // flag overrides, running the setup wizard when required fields are still
 // missing, validating the resolved pin, and persisting it back to .vb.
-package app
 
 import (
 	"context"

@@ -1,7 +1,8 @@
+package app
+
 // Package app: --login machinery — resolving a harness's login flow,
 // finishing a detached login-mode container start, and rejecting --login
 // for harnesses that don't support it.
-package app
 
 import (
 	"context"

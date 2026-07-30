@@ -103,25 +103,6 @@ func TestDockerfileForUpdate_PreservesShellMetacharacters(t *testing.T) {
 	}
 }
 
-func TestJoinForDisplay(t *testing.T) {
-	cases := []struct {
-		in   []string
-		want string
-	}{
-		{[]string{"claude", "update"}, "claude update"},
-		{[]string{"npm", "install", "-g", "x@latest"}, "npm install -g x@latest"},
-		{[]string{"single"}, "single"},
-		{nil, ""},
-		{[]string{}, ""},
-	}
-	for _, tc := range cases {
-		got := joinForDisplay(tc.in)
-		if got != tc.want {
-			t.Errorf("joinForDisplay(%v) = %q, want %q", tc.in, got, tc.want)
-		}
-	}
-}
-
 func TestUpdateOptions_StreamDefaults(t *testing.T) {
 	// Update() should default nil streams to os.Stdout/Stderr/Stdin
 	// rather than panic — pin that contract here without actually

@@ -251,17 +251,3 @@ RUN %s
 		argv,
 	))
 }
-
-// joinForDisplay renders a command argv as a single shell-ish string
-// for user-facing messages. Doesn't try to be a full quoter — purely
-// cosmetic.
-func joinForDisplay(argv []string) string {
-	if len(argv) == 0 {
-		return ""
-	}
-	out := argv[0]
-	for _, a := range argv[1:] {
-		out += " " + a
-	}
-	return out
-}

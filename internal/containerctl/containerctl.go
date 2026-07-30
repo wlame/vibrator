@@ -24,9 +24,9 @@ import (
 
 // GeneratorLabelKey carries dockerfile.GeneratorHash on built images so a
 // later vibrate can detect that its generator has diverged from what the
-// image was built with. Mirrors app.GeneratorLabelKey — the two MUST stay
-// byte-identical, since internal/app's resolveAndLaunch staleness check
-// reads back the very label key BuildImage stamps here.
+// image was built with. internal/app re-exports this as app.GeneratorLabelKey
+// (single source of truth) since its resolveAndLaunch staleness check reads
+// back the very label key BuildImage stamps here.
 const GeneratorLabelKey = "vibrator.generator"
 
 // BuildImage generates the Dockerfile fresh and shells out to
@@ -102,15 +102,15 @@ func ExecInto(ctx context.Context, dc docker.Client, containerName, wsDir string
 	if err != nil {
 		return err
 	}
-	// Container-side paths for the harness's add-dir args. Computed inline
-	// rather than via volumeset.Build: unlike runContainer, this re-entry
-	// path doesn't recreate the container's volumes, so pulling in Build
-	// here would run its (side-effecting) host/optional-mount probing for
-	// no reason.
-	extraDirs := make([]string, 0, len(userMounts))
-	for _, r := range userMounts {
-		extraDirs = append(extraDirs, r.Path)
-	}
+	// Container-side paths for the harness's add-dir args. Uses
+	// volumeset.MountDirs directly rather than volumeset.Build: unlike
+	// runContainer, this re-entry path doesn't recreate the container's
+	// volumes, so pulling in Build here would run its (side-effecting)
+	// host/optional-mount probing for no reason. MountDirs is the pure
+	// 4-line piece of Build that both paths need, so it's shared rather
+	// than duplicated — keeps the create and re-entry paths producing
+	// identical --add-dir arguments.
+	extraDirs := volumeset.MountDirs(userMounts)
 	cmd, err := ResolveLaunchCmd(pin, target, noYolo, extraDirs)
 	if err != nil {
 		return err

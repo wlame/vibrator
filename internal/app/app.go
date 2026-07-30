@@ -36,6 +36,7 @@ import (
 	"time"
 
 	"github.com/wlame/vibrator/internal/config"
+	"github.com/wlame/vibrator/internal/containerctl"
 	"github.com/wlame/vibrator/internal/containeruser"
 	"github.com/wlame/vibrator/internal/docker"
 	"github.com/wlame/vibrator/internal/dockerfile"
@@ -81,13 +82,15 @@ const identityLabelKey = "vibrator.identity"
 // changes (bind mounts can't be added to a live container).
 const mountsLabelKey = "vibrator.mounts"
 
-// GeneratorLabelKey carries dockerfile.GeneratorHash on built images so a
-// later vibrate can detect that its generator has diverged from what the
-// image was built with. Exported (unlike its dind/identity/mounts siblings
-// above) because internal/cli's `vibrate build` command — which already
-// imports this package for HostUsername — must stamp the exact same label
-// key on images it builds directly, without going through resolveAndLaunch.
-const GeneratorLabelKey = "vibrator.generator"
+// GeneratorLabelKey re-exports containerctl.GeneratorLabelKey — the label key
+// that carries dockerfile.GeneratorHash on built images — so this stays the
+// single source of truth for both the write side (containerctl.BuildImage)
+// and the read side (resolveAndLaunch's staleness check below). Exported
+// (unlike its dind/identity/mounts siblings above) because internal/cli's
+// `vibrate build` command — which already imports this package for
+// HostUsername — must stamp the exact same label key on images it builds
+// directly, without going through resolveAndLaunch.
+const GeneratorLabelKey = containerctl.GeneratorLabelKey
 
 // identityFingerprint returns a short, stable hash of the pin's identity
 // override (name + email), or "" when no override is set. Hashing keeps the

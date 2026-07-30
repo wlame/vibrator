@@ -410,7 +410,7 @@ func TestMountVolumesAndDirs(t *testing.T) {
 	if vols[1].ReadOnly {
 		t.Fatalf("vol1 should be writable: %+v", vols[1])
 	}
-	dirs := mountDirs(rs)
+	dirs := MountDirs(rs)
 	if len(dirs) != 2 || dirs[0] != "/data/refs" || dirs[1] != "/work/lib" {
 		t.Fatalf("dirs = %v", dirs)
 	}

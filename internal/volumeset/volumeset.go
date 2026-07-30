@@ -94,7 +94,7 @@ func Build(req Request, stderr io.Writer) Result {
 		}
 	}
 	out.Volumes = append(out.Volumes, mountVolumes(req.UserMounts)...)
-	out.ExtraDirs = mountDirs(req.UserMounts)
+	out.ExtraDirs = MountDirs(req.UserMounts)
 	return out
 }
 
@@ -108,9 +108,12 @@ func mountVolumes(rs []mount.Resolved) []docker.Volume {
 	return out
 }
 
-// mountDirs returns just the container paths, for the harness's add-dir
-// args. All mounts (ro and rw alike) are exposed to the agent.
-func mountDirs(rs []mount.Resolved) []string {
+// MountDirs returns just the container paths, for the harness's add-dir
+// args. All mounts (ro and rw alike) are exposed to the agent. Exported so
+// containerctl.ExecInto's re-entry path can compute the identical add-dir
+// argument set without pulling in Build (see ExecInto's doc comment for why
+// it doesn't call Build directly).
+func MountDirs(rs []mount.Resolved) []string {
 	out := make([]string, 0, len(rs))
 	for _, r := range rs {
 		out = append(out, r.Path)

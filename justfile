@@ -44,7 +44,7 @@ platforms := "linux/amd64 linux/arm64 darwin/amd64 darwin/arm64"
 # Minimum total statement coverage. Ratchet UP as coverage improves; never
 # down. Set to the measured floor, not an aspirational target — a gate that
 # cannot pass gets disabled, which is how coverage stopped being enforced.
-coverage_min := "51"
+coverage_min := "53"
 
 # --- Recipes ---
 

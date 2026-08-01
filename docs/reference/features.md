@@ -29,7 +29,7 @@ dependents).
     text search. The entrypoint checks each `*-lsp` feature the image claims to ship and
     warns loudly if one doesn't resolve. See
     [Language-server readiness](../lifecycle/startup.md#language-server-readiness).
-| `audit-toolkit` | Production audit toolkit | `python` | 400 MB | trivy, syft, grype, semgrep, gitleaks, trufflehog, osv-scanner, checkov, dockle, scc, lizard. |
+| `audit-toolkit` | Production audit toolkit | `python` | 400 MB | trivy, syft, grype, gitleaks, trufflehog, osv-scanner (binaries); semgrep, bandit, pip-audit, detect-secrets, checkov (via uv). |
 | `codex-cli` | OpenAI Codex CLI | `node` | 30 MB | `@openai/codex` (used for cross-model code review). |
 | `ralphex` | ralphex | — | 20 MB | Autonomous coding loop — runs plans task-by-task in fresh sessions. |
 | `aider` | aider AI pair programming | `python` | 80 MB | `aider-chat` via `uv tool install`. Opt-in; in no default profile. |

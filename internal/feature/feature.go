@@ -255,7 +255,7 @@ RUN npm install -g ` + mustNPMSpec("@playwright/mcp") + ` \
 	{
 		ID:          "audit-toolkit",
 		Name:        "Production audit toolkit",
-		Description: "trivy, syft, grype, semgrep, gitleaks, trufflehog, osv-scanner, checkov, dockle, scc, lizard.",
+		Description: "trivy, syft, grype, gitleaks, trufflehog, osv-scanner (binaries); semgrep, bandit, pip-audit, detect-secrets, checkov (via uv).",
 		SizeMB:      400,
 		Deps:        []string{"python"},
 		// Pin all third-party tool versions for supply-chain stability.

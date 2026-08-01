@@ -41,7 +41,7 @@ jobs:
     steps:
       # fetch-depth: 0 gives gh-deploy the full history it needs to update the
       # gh-pages branch in place.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 

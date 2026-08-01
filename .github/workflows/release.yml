@@ -41,7 +41,7 @@ jobs:
       TAG: ${{ github.event.release.tag_name }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           # Full history so the build sees the tag (and any future changelog use).
           fetch-depth: 0

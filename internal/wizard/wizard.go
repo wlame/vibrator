@@ -81,6 +81,11 @@ type Steps struct {
 	Shell      bool
 	LLM        bool
 	Extensions bool
+
+	// ToolPacks asks which optional tool packs to bake in. Skipped when
+	// the workspace already pins packs (via `with`/`no`), so re-running
+	// the wizard on a configured workspace doesn't re-ask.
+	ToolPacks bool
 }
 
 // PlanSteps computes which steps the wizard would show given an input.
@@ -98,6 +103,7 @@ func PlanSteps(in Input) Steps {
 	s.Profile = in.Initial.Profile == ""
 	s.Shell = in.Initial.Shell == ""
 	s.Extensions = true // always show extensions step — empty selection is valid
+	s.ToolPacks = !pinsAnyToolPack(in.Initial)
 
 	if !s.Harness {
 		// Harness is known; we can decide LLM planning now.
@@ -145,6 +151,13 @@ func Run(ctx context.Context, in Input) (Result, error) {
 		llmBinds = b
 	}
 
+	var packSel *[]string
+	if steps.ToolPacks {
+		var g *huh.Group
+		g, packSel = buildToolPacksGroup()
+		groups = append(groups, g)
+	}
+
 	// Run the huh form for the core steps (harness / profile / shell
 	// / LLM). The extensions step is handled SEPARATELY below by a
 	// custom Bubble Tea picker that supports tab navigation — huh
@@ -172,6 +185,10 @@ func Run(ctx context.Context, in Input) (Result, error) {
 		if !harnessSupportsLLM(pin.Harness) {
 			pin.LLM = nil
 		}
+	}
+
+	if packSel != nil {
+		commitToolPacks(&pin, *packSel)
 	}
 
 	// Tabbed extension picker — replaces the old per-kind huh groups.
@@ -305,4 +322,90 @@ func buildCoreGroups(pin *config.Pin, steps Steps) []*huh.Group {
 	}
 
 	return groups
+}
+
+// toolPacks are the optional multi-tool features offered as a single
+// wizard step. Kept as data so adding a pack is a Registry entry plus a
+// row here — see internal/feature for what each installs.
+//
+// Deliberately NOT every feature: language toolchains are profile-shaped
+// decisions and stay in the profile step. These are the bundles a user
+// picks per-project regardless of language.
+var toolPacks = []struct{ ID, Label string }{
+	{"net-debug", "Network debugging — mtr, tcpdump, lsof, strace, iperf3, netcat (~30 MB)"},
+	{"shell-quality", "Shell quality — shellcheck, shfmt, entr, direnv, hyperfine (~40 MB)"},
+	{"git-extras", "Git ecosystem — git-lfs, pre-commit, git-filter-repo, lazygit (~60 MB)"},
+	{"modern-cli", "Modern CLI — sd, httpie, watchexec (~40 MB)"},
+	{"k8s", "Kubernetes — kubectl, helm, k9s, stern, kustomize (~200 MB)"},
+}
+
+// pinsAnyToolPack reports whether the pin already expresses a decision
+// about any pack, in either direction. A pack in `no` counts: the user
+// said no once and shouldn't be asked again.
+func pinsAnyToolPack(pin config.Pin) bool {
+	for _, p := range toolPacks {
+		for _, id := range pin.With {
+			if id == p.ID {
+				return true
+			}
+		}
+		for _, id := range pin.No {
+			if id == p.ID {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// buildToolPacksGroup builds the pack multi-select and returns the group
+// plus a scratch binding the caller commits into pin.With after the form
+// runs (huh has no per-group commit hook in v1.0.0).
+func buildToolPacksGroup() (*huh.Group, *[]string) {
+	var selected []string
+	opts := make([]huh.Option[string], 0, len(toolPacks))
+	for _, p := range toolPacks {
+		opts = append(opts, huh.NewOption(p.Label, p.ID))
+	}
+	group := huh.NewGroup(
+		huh.NewMultiSelect[string]().
+			Title("Optional tool packs").
+			Description("Extra CLI bundles baked into the image. None are required; skip with Enter.").
+			Options(opts...).
+			Value(&selected),
+	)
+	return group, &selected
+}
+
+// commitToolPacks folds the chosen packs into pin.With, and records the
+// rejected ones in pin.No.
+//
+// Recording the rejections is what makes the step self-silencing: without
+// it, a user who wants no packs is asked again on every reconfigure, since
+// "chose nothing" and "never asked" would look identical in the pin.
+func commitToolPacks(pin *config.Pin, selected []string) {
+	chosen := make(map[string]bool, len(selected))
+	for _, id := range selected {
+		chosen[id] = true
+	}
+	for _, p := range toolPacks {
+		if chosen[p.ID] {
+			if !containsID(pin.With, p.ID) {
+				pin.With = append(pin.With, p.ID)
+			}
+			continue
+		}
+		if !containsID(pin.No, p.ID) {
+			pin.No = append(pin.No, p.ID)
+		}
+	}
+}
+
+func containsID(ids []string, want string) bool {
+	for _, id := range ids {
+		if id == want {
+			return true
+		}
+	}
+	return false
 }

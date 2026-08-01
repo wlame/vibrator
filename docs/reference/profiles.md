@@ -8,7 +8,7 @@ The four profiles, smallest to largest:
 
 ## `minimal`
 
-> Just the always-on base toolkit (jq, rg, fd, vim, curl, ssh, git). No language runtimes.
+> Just the always-on base toolkit (jq, yq, rg, fd, bat, eza, delta, vim, git). No language runtimes.
 
 - **Features:** *(none)*
 - **Approx. size:** ~150 MB
@@ -43,7 +43,7 @@ The four profiles, smallest to largest:
 
 ## Notes
 
-- The **base toolkit** (jq, ripgrep, fd, fzf, vim, git, curl, ssh, …) is present in every
+- The **base toolkit** (jq, yq, ripgrep, fd, fzf, bat, eza, delta, vim, git, …) is present in every
   profile — it's part of [Stage 1](../lifecycle/build.md#stage-1-base), not a feature.
 - `aider` is in no default profile — it's opt-in via `--with=aider`.
 - Sizes are informational estimates only.

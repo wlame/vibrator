@@ -18,7 +18,7 @@ there.
 | `frontend` | web/UI work | `node`, `playwright`, `gh`, `ralphex` |
 | `full` *(default)* | everything except `aider` | `python`, `go`, `node`, `playwright`, `gh`, `postgres-client`, `audit-toolkit`, `codex-cli`, `ralphex` |
 
-The base toolkit (jq, ripgrep, fd, fzf, vim, git, curl, ssh, …) is **always** present
+The base toolkit (jq, yq, ripgrep, fd, fzf, bat, eza, delta, vim, git, …) is **always** present
 regardless of profile — it's baked into [Stage 1](../lifecycle/build.md#stage-1-base).
 
 ## Tuning with `--with` and `--no`

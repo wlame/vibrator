@@ -36,11 +36,11 @@ const (
 // dependencies, no audit tools. ~150 MB image.
 //
 // Useful for: CI runs, tight resource environments, "I just want a shell
-// with rg + jq + vim in a box".
+// with rg + jq + bat + vim in a box".
 var Minimal = Profile{
 	ID:          IDMinimal,
 	Name:        "Minimal",
-	Description: "Just the always-on base toolkit (jq, rg, fd, vim, curl, ssh, git). No language runtimes.",
+	Description: "Just the always-on base toolkit (jq, yq, rg, fd, bat, eza, delta, vim, git). No language runtimes.",
 	SizeMB:      150,
 	Features:    nil,
 }

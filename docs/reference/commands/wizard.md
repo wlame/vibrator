@@ -78,6 +78,11 @@ deliberately blank to be re-asked):
 | **Shell** | shell unset | `bash`, `zsh`, `fish` |
 | **LLM provider** | LLM unset *and* harness supports it | `openai`, `anthropic`, `ollama`, `lmstudio`, `openai-compat` |
 | **Extensions** | always | multi-select from the harness's [catalogue](../../guides/extensions.md) |
+| **Tool packs** | no pack decision yet in `with`/`no` | multi-select from the five [packs](../features.md#tool-packs) |
+
+The tool-packs step records **both** directions — chosen packs into `with`, declined ones
+into `no`. That's what stops it re-asking on every `reconfigure`: without recording the
+declines, "chose nothing" and "never asked" would look identical in the pin.
 
 The extensions step pre-checks entries that are either marked default or
 [detected on your host](hostprobe.md). The LLM step branches into a cloud path (model +

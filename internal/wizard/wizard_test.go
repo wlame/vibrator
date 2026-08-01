@@ -6,6 +6,7 @@ import (
 
 	"github.com/wlame/vibrator/internal/config"
 	"github.com/wlame/vibrator/internal/extensions"
+	"github.com/wlame/vibrator/internal/feature"
 	_ "github.com/wlame/vibrator/internal/harness/all" // register built-in harnesses
 	"github.com/wlame/vibrator/internal/hostprobe"
 )
@@ -291,5 +292,101 @@ func mustContain(t *testing.T, haystack, needle string) {
 	t.Helper()
 	if !strings.Contains(haystack, needle) {
 		t.Errorf("output missing %q\n--- output ---\n%s", needle, haystack)
+	}
+}
+
+// --- PlanSteps: tool packs -------------------------------------------------
+
+func TestPlanSteps_ToolPacks_ShownOnFreshPin(t *testing.T) {
+	if !PlanSteps(Input{}).ToolPacks {
+		t.Error("ToolPacks should be planned for a pin that expresses no pack decision")
+	}
+}
+
+func TestPlanSteps_ToolPacks_HiddenWhenPackAccepted(t *testing.T) {
+	steps := PlanSteps(Input{Initial: config.Pin{With: []string{"k8s"}}})
+	if steps.ToolPacks {
+		t.Error("ToolPacks should be hidden once a pack is pinned in `with`")
+	}
+}
+
+// A rejected pack must silence the step too. Otherwise "chose nothing" and
+// "never asked" are indistinguishable in the pin, and a user who wants no
+// packs gets re-asked on every single reconfigure.
+func TestPlanSteps_ToolPacks_HiddenWhenPackRejected(t *testing.T) {
+	steps := PlanSteps(Input{Initial: config.Pin{No: []string{"k8s"}}})
+	if steps.ToolPacks {
+		t.Error("ToolPacks should be hidden once a pack is pinned in `no`")
+	}
+}
+
+func TestPlanSteps_ToolPacks_UnrelatedFeatureDoesNotSilence(t *testing.T) {
+	steps := PlanSteps(Input{Initial: config.Pin{With: []string{"aider"}, No: []string{"go"}}})
+	if !steps.ToolPacks {
+		t.Error("a non-pack feature in with/no must not suppress the pack step")
+	}
+}
+
+// commitToolPacks records BOTH directions: chosen packs into `with`, and
+// every unchosen one into `no`. The second half is what makes the step
+// self-silencing on the next run.
+func TestCommitToolPacks_RecordsBothDirections(t *testing.T) {
+	pin := config.Pin{}
+	commitToolPacks(&pin, []string{"k8s", "net-debug"})
+
+	for _, want := range []string{"k8s", "net-debug"} {
+		if !containsID(pin.With, want) {
+			t.Errorf("chosen pack %q missing from With %v", want, pin.With)
+		}
+	}
+	for _, want := range []string{"shell-quality", "git-extras", "modern-cli"} {
+		if !containsID(pin.No, want) {
+			t.Errorf("unchosen pack %q missing from No %v", want, pin.No)
+		}
+	}
+	if containsID(pin.No, "k8s") {
+		t.Error("a chosen pack must not also land in No")
+	}
+}
+
+// Selecting nothing is a valid answer and must still be recorded, or the
+// wizard asks again forever.
+func TestCommitToolPacks_EmptySelectionStillRecorded(t *testing.T) {
+	pin := config.Pin{}
+	commitToolPacks(&pin, nil)
+	if len(pin.With) != 0 {
+		t.Errorf("no packs chosen, but With = %v", pin.With)
+	}
+	if len(pin.No) != len(toolPacks) {
+		t.Errorf("No = %v, want every pack recorded as declined", pin.No)
+	}
+	if PlanSteps(Input{Initial: pin}).ToolPacks {
+		t.Error("after declining everything the step must not be planned again")
+	}
+}
+
+// Re-running must not duplicate entries already present.
+func TestCommitToolPacks_Idempotent(t *testing.T) {
+	pin := config.Pin{}
+	commitToolPacks(&pin, []string{"k8s"})
+	commitToolPacks(&pin, []string{"k8s"})
+	n := 0
+	for _, id := range pin.With {
+		if id == "k8s" {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Errorf("k8s appears %d times in With %v, want 1", n, pin.With)
+	}
+}
+
+// Every pack offered in the wizard must be a real feature — a typo here
+// would produce a pin that fails validation at build time.
+func TestToolPacks_AllReferenceRealFeatures(t *testing.T) {
+	for _, p := range toolPacks {
+		if !feature.IsKnown(p.ID) {
+			t.Errorf("wizard offers tool pack %q, which is not a registered feature", p.ID)
+		}
 	}
 }

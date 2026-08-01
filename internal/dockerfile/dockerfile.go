@@ -406,12 +406,34 @@ ENV UV_PYTHON_INSTALL_DIR=/opt/uv-python
 	b.WriteString("    just --completions bash > /usr/share/bash-completion/completions/just && \\\n")
 	b.WriteString("    just --completions fish > /usr/share/fish/vendor_completions.d/just.fish\n")
 	b.WriteString("\n")
-	b.WriteString(`# fd-find via apt (Ubuntu names the binary fdfind; we symlink to fd).
-RUN apt-get update && apt-get install -y --no-install-recommends fd-find fzf \
+	b.WriteString(`# Modern CLI substrate via apt. Always-on: small, and useful in every
+# profile. Two Ubuntu naming quirks handled with symlinks —
+#   fd-find   installs the binary as "fdfind"
+#   bat       installs the binary as "batcat"
+# git-delta is the git pager; the unrelated "delta" apt package is a
+# different (2006-era) tool entirely — do not "simplify" the name.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      fd-find fzf bat eza git-delta pv parallel \
  && ln -sf /usr/bin/fdfind /usr/local/bin/fd \
- && rm -rf /var/lib/apt/lists/*
+ && ln -sf /usr/bin/batcat /usr/local/bin/bat \
+ && rm -rf /var/lib/apt/lists/* \
+ && fd --version && bat --version && eza --version && delta --version
 
 `)
+
+	// yq — the Go implementation (mikefarah, v4), NOT Ubuntu's `yq` package,
+	// which is an unrelated Python jq-wrapper pinned at 3.x with incompatible
+	// syntax. Bare binary, checksum-verified like every other fetched asset.
+	yq := mustPinned("yq")
+	b.WriteString(`# yq — YAML/JSON/XML processor. The Go v4 implementation; see the note
+# on the "yq" entry in internal/pinned for why apt's package is not it.
+`)
+	// NOTE: ArchiveFetchBlock's dest is a BARE FILENAME under /tmp, not a
+	// destination path (unlike feature.mustFetchVerifyBlock, which takes a
+	// full path). Hence the explicit move. yq is KindBinary, so there is
+	// nothing to extract — only the fetch-and-verify half applies.
+	b.WriteString(ArchiveFetchBlock(yq, "amd64", "arm64", "yq"))
+	b.WriteString("    install -m 0755 /tmp/yq /usr/local/bin/yq && rm /tmp/yq && yq --version\n\n")
 }
 
 // rgTripleAmd64 / rgTripleArm64 are ripgrep's Rust target triples. arm64

@@ -252,6 +252,75 @@ RUN npm install -g ` + mustNPMSpec("@playwright/mcp") + ` \
  && typescript-language-server --version \
  && tsc --version`,
 	},
+	// ── tool packs ──────────────────────────────────────────────────────
+	// A "pack" is just a Feature that installs several related tools. The
+	// audit-toolkit below has always worked this way; these follow it. None
+	// belong to a profile — they are opt-in via the wizard's pack step or
+	// `--with=<pack>`, so no profile silently grows.
+	{
+		ID:          "net-debug",
+		Name:        "Network debugging",
+		Description: "mtr, tcpdump, lsof, strace, iperf3, netcat — all from apt.",
+		SizeMB:      30,
+		Dockerfile: `RUN apt-get update && apt-get install -y --no-install-recommends \
+      mtr-tiny tcpdump lsof strace iperf3 netcat-openbsd \
+ && rm -rf /var/lib/apt/lists/* \
+ && mtr --version && tcpdump --version 2>&1 | head -1 && lsof -v 2>&1 | head -1`,
+	},
+	{
+		ID:          "shell-quality",
+		Name:        "Shell quality tools",
+		Description: "shellcheck, shfmt, entr, direnv, hyperfine — all from apt.",
+		SizeMB:      40,
+		Dockerfile: `RUN apt-get update && apt-get install -y --no-install-recommends \
+      shellcheck shfmt entr direnv hyperfine \
+ && rm -rf /var/lib/apt/lists/* \
+ && shellcheck --version && shfmt --version && direnv version && hyperfine --version`,
+	},
+	{
+		ID:          "git-extras",
+		Name:        "Git ecosystem",
+		Description: "git-lfs, pre-commit, git-filter-repo, lazygit.",
+		SizeMB:      60,
+		Dockerfile: `RUN apt-get update && apt-get install -y --no-install-recommends \
+      git-lfs pre-commit git-filter-repo \
+ && rm -rf /var/lib/apt/lists/* \
+ && git lfs version && pre-commit --version && git filter-repo --version
+# lazygit: upstream names the amd64 asset "x86_64" but the arm64 one
+# "arm64" — asymmetric, hence the differing arch strings below.
+RUN ` + mustFetchVerifyBlock("lazygit", "x86_64", "arm64", "/tmp/lazygit.tar.gz") + `    tar -xzf /tmp/lazygit.tar.gz -C /usr/local/bin/ lazygit && rm /tmp/lazygit.tar.gz && \
+    lazygit --version`,
+	},
+	{
+		ID:          "modern-cli",
+		Name:        "Modern CLI replacements",
+		Description: "sd (sed), httpie, watchexec. bat/eza/delta/fd/rg are already always-on.",
+		SizeMB:      40,
+		Dockerfile: `RUN apt-get update && apt-get install -y --no-install-recommends \
+      sd httpie \
+ && rm -rf /var/lib/apt/lists/* \
+ && sd --version && http --version
+# watchexec ships .tar.xz (not .tar.gz) with a top-level directory, so this
+# needs -J and --strip-components rather than the usual flat extraction.
+RUN ` + mustFetchVerifyBlock("watchexec", "x86_64", "aarch64", "/tmp/watchexec.tar.xz") + `    mkdir -p /tmp/wx && tar -xJf /tmp/watchexec.tar.xz -C /tmp/wx --strip-components=1 && \
+    install -m 0755 /tmp/wx/watchexec /usr/local/bin/watchexec && rm -rf /tmp/wx /tmp/watchexec.tar.xz && \
+    watchexec --version`,
+	},
+	{
+		ID:          "k8s",
+		Name:        "Kubernetes CLI tools",
+		Description: "kubectl, helm, k9s, stern, kustomize.",
+		SizeMB:      200,
+		// Every tool here is a pinned download — none is packaged in Ubuntu.
+		// helm's tarball nests under linux-<arch>/, so it needs --wildcards
+		// plus --strip-components; the rest carry their binary at the root.
+		Dockerfile: `RUN ` + mustFetchVerifyBlock("kubectl", "amd64", "arm64", "/usr/local/bin/kubectl") + `    chmod 0755 /usr/local/bin/kubectl && kubectl version --client
+RUN ` + mustFetchVerifyBlock("helm", "amd64", "arm64", "/tmp/helm.tar.gz") + `    tar -xzf /tmp/helm.tar.gz -C /tmp --strip-components=1 --wildcards '*/helm' && \
+    install -m 0755 /tmp/helm /usr/local/bin/helm && rm -f /tmp/helm /tmp/helm.tar.gz && helm version --short
+RUN ` + mustFetchVerifyBlock("k9s", "amd64", "arm64", "/tmp/k9s.tar.gz") + `    tar -xzf /tmp/k9s.tar.gz -C /usr/local/bin/ k9s && rm /tmp/k9s.tar.gz && k9s version --short
+RUN ` + mustFetchVerifyBlock("stern", "amd64", "arm64", "/tmp/stern.tar.gz") + `    tar -xzf /tmp/stern.tar.gz -C /usr/local/bin/ stern && rm /tmp/stern.tar.gz && stern --version
+RUN ` + mustFetchVerifyBlock("kustomize", "amd64", "arm64", "/tmp/kustomize.tar.gz") + `    tar -xzf /tmp/kustomize.tar.gz -C /usr/local/bin/ kustomize && rm /tmp/kustomize.tar.gz && kustomize version`,
+	},
 	{
 		ID:          "audit-toolkit",
 		Name:        "Production audit toolkit",

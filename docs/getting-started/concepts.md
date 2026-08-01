@@ -50,7 +50,7 @@ A **profile** is a named bundle of [features](#feature) — a starting point you
 
 | Profile | Roughly |
 |---------|---------|
-| `minimal` | Base toolkit only (jq, rg, fd, vim, git, …) |
+| `minimal` | Base toolkit only (jq, yq, rg, fd, bat, eza, vim, git, …) |
 | `backend` | + Python, Go, GitHub CLI, Postgres client |
 | `frontend` | + Node, Bun, Playwright/Chromium |
 | `full` *(default)* | Backend + frontend + audit toolkit + Codex CLI |

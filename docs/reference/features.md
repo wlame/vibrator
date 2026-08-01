@@ -34,6 +34,25 @@ dependents).
 | `ralphex` | ralphex | — | 20 MB | Autonomous coding loop — runs plans task-by-task in fresh sessions. |
 | `aider` | aider AI pair programming | `python` | 80 MB | `aider-chat` via `uv tool install`. Opt-in; in no default profile. |
 
+## Tool packs
+
+A **pack** is an ordinary feature that installs several related tools at once —
+`audit-toolkit` has always worked this way. None belongs to a profile: they are opt-in,
+offered as a single wizard step or selected with `--with=<pack>`, so no profile silently
+grows.
+
+| ID | Installs | ≈ Size |
+|----|----------|--------|
+| `net-debug` | mtr, tcpdump, lsof, strace, iperf3, netcat | 30 MB |
+| `shell-quality` | shellcheck, shfmt, entr, direnv, hyperfine | 40 MB |
+| `git-extras` | git-lfs, pre-commit, git-filter-repo, lazygit | 60 MB |
+| `modern-cli` | sd, httpie, watchexec | 40 MB |
+| `k8s` | kubectl, helm, k9s, stern, kustomize | 200 MB |
+
+```bash
+vibrate --with=k8s,net-debug
+```
+
 !!! tip "aider is opt-in"
     `aider` is in **no** profile. It only enters a build when you explicitly request it with
     `--with=aider`.
@@ -59,9 +78,16 @@ dependents).
 Independent of features, every image includes a base layer:
 `ca-certificates`, `curl`, `wget`, `git`, `gpg`, `openssh-client`, `sudo`, `vim`, `less`,
 `tree`, `jq`, `sqlite3`, `dnsutils`, `unzip`, `xz-utils`, `build-essential`, `locales`,
-your chosen shell, **ripgrep** (`rg`), **fd**, **fzf**, and the **`docker` client**
+`pv`, `parallel`, your chosen shell, **ripgrep** (`rg`), **fd**, **fzf**, **bat**, **eza**,
+**delta** (git pager), **`yq`**, and the **`docker` client**
 (`docker-ce-cli` plus a sudo wrapper at `/usr/local/bin/docker`). See
 [Stage 1](../lifecycle/build.md#stage-1-base).
+
+!!! warning "Two apt naming traps this image sidesteps"
+    Ubuntu packages the git pager as **`git-delta`** — the `delta` package is an
+    unrelated 2006-era tool. And apt's **`yq`** is a *Python* jq-wrapper stuck at 3.x
+    with incompatible syntax, so vibrator installs mikefarah's Go `yq` v4 as a
+    checksum-verified binary instead. Both are easy to get wrong when adding tools.
 
 !!! note "docker is always present"
     The `docker` client binary ships in the base image of every variant and profile. It is

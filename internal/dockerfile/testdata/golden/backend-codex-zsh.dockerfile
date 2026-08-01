@@ -162,10 +162,26 @@ RUN mkdir -p /usr/local/share/zsh/site-functions /usr/share/bash-completion/comp
     just --completions bash > /usr/share/bash-completion/completions/just && \
     just --completions fish > /usr/share/fish/vendor_completions.d/just.fish
 
-# fd-find via apt (Ubuntu names the binary fdfind; we symlink to fd).
-RUN apt-get update && apt-get install -y --no-install-recommends fd-find fzf \
+# Modern CLI substrate via apt. Always-on: small, and useful in every
+# profile. Two Ubuntu naming quirks handled with symlinks —
+#   fd-find   installs the binary as "fdfind"
+#   bat       installs the binary as "batcat"
+# git-delta is the git pager; the unrelated "delta" apt package is a
+# different (2006-era) tool entirely — do not "simplify" the name.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      fd-find fzf bat eza git-delta pv parallel \
  && ln -sf /usr/bin/fdfind /usr/local/bin/fd \
- && rm -rf /var/lib/apt/lists/*
+ && ln -sf /usr/bin/batcat /usr/local/bin/bat \
+ && rm -rf /var/lib/apt/lists/* \
+ && fd --version && bat --version && eza --version && delta --version
+
+# yq — YAML/JSON/XML processor. The Go v4 implementation; see the note
+# on the "yq" entry in internal/pinned for why apt's package is not it.
+RUN ARCH=$(dpkg --print-architecture) && \
+    if [ "$ARCH" = "amd64" ]; then URL="https://github.com/mikefarah/yq/releases/download/v4.53.3/yq_linux_amd64"; SUM="fa52a4e758c63d38299163fbdd1edfb4c4963247918bf9c1c5d31d84789eded4"; else URL="https://github.com/mikefarah/yq/releases/download/v4.53.3/yq_linux_arm64"; SUM="578648e463a11c1b6db6010cbf41eafed6bee79466fcffa1bb446672cf7945ea"; fi && \
+    curl -fsSL --retry 3 --retry-delay 5 "$URL" -o /tmp/yq && \
+    echo "${SUM}  /tmp/yq" | sha256sum -c - && \
+    install -m 0755 /tmp/yq /usr/local/bin/yq && rm /tmp/yq && yq --version
 
 # ============================================================================
 # Stage 2 — features

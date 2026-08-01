@@ -11,6 +11,12 @@ code is a single Go module (`github.com/wlame/vibrator`) with a thin `main` and 
 | `cmd/vibrate` | Thin `main` — wires the Cobra root command. |
 | `internal/cli` | Every subcommand in its own file (run, build, wizard, extensions, …). |
 | `internal/app` | The orchestrator. The full decision tree: load pin → flags → wizard → validate → save → resolve specs → readiness checks → local-LLM startup → build/run/exec. Topmost package; imports everything below. |
+| `internal/launchtarget` | The `Target` type selecting what `vibrate` exec's inside the container: the harness's own CLI, or a plain shell. |
+| `internal/volumeset` | Assembles the complete docker bind-mount set for a container launch (workspace, harness host mounts, optional auto-detected mounts, GPG agent socket, docker socket, user `--mount` entries). |
+| `internal/containerenv` | Assembles the complete environment-variable set for `docker run` / `docker exec` (harness auth, LLM vars, extension auth, `[identity]` override, YOLO override). |
+| `internal/containerctl` | Container-lifecycle mechanics: build the image, exec into a running container, wait for entrypoint readiness, resolve the launch argv. |
+| `internal/harnesslogin` | Mechanics of a harness's `--login` flow: run the login command, scrape the OAuth URL, write auth state back to the host. |
+| `internal/containeruser` | Resolves the container's Linux username and the host UID/GID at creation time. |
 | `internal/wizard` | The [charmbracelet/huh](https://github.com/charmbracelet/huh) form chain with adaptive gating. |
 | `internal/config` | The `.vb` TOML loader/writer and the `Pin` struct. |
 | `internal/harness` | The `Harness` interface + one implementation per built-in agent. |
@@ -25,6 +31,10 @@ code is a single Go module (`github.com/wlame/vibrator`) with a thin `main` and 
 | `internal/hostprobe` | Scans the host for installed harness plugins. |
 | `internal/prereq` | Host-side prereq verifiers/bootstrappers (HTTP/command/file probes; claude-mem). |
 | `internal/localprovider` | Ollama / LM Studio lifecycle. |
+| `internal/pinned` | The single source of truth for every external download vibrator bakes into an image: exact version + hardcoded SHA-256 checksum per architecture. |
+| `internal/mount` | Parses, validates, and fingerprints `--mount` / `.vb mounts` entries. Pure — no `internal/docker` import. |
+| `internal/lockfile` | `flock(2)`-based advisory lock serializing the mutating setup phase per workspace. |
+| `internal/hooktools` | Detects when a Claude Code hook shells out to a tool the resolved image won't provide. |
 
 The catalogue (`extensions/`) and runtime scripts/shells (`templates/`) are
 [embedded](#embedded-assets) into the binary.

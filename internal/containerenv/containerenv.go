@@ -55,16 +55,17 @@ func Build(pin config.Pin, exts []*extensions.Entry, wsDir string, noYolo bool) 
 // harness's PermissionBypassArgs (see dockerfile.writeRuntimeStage) so the
 // in-container shell alias works out of the box. This function supplies
 // the LAUNCH-TIME value that overrides that default on every run/exec:
-// empty under --no-yolo (blanks the alias, matching resolveLaunchCmd's
-// argv omission on the same flag), otherwise the same joined bypass args
-// the Dockerfile already baked in. Overriding at launch time — rather than
-// only at build time — means toggling --no-yolo takes effect immediately,
-// with no image rebuild required.
+// empty under --no-yolo (blanks the alias, matching internal/containerctl's
+// ResolveLaunchCmd argv omission on the same flag), otherwise the same
+// joined bypass args the Dockerfile already baked in. Overriding at launch
+// time — rather than only at build time — means toggling --no-yolo takes
+// effect immediately, with no image rebuild required.
 //
 // An unregistered pin.Harness (should never happen post-validation)
 // degrades to an empty value rather than panicking or erroring — the
-// alias is cosmetic; a bad harness ID is caught elsewhere (resolveLaunchCmd
-// on the LaunchHarness path returns a proper error for the actual launch).
+// alias is cosmetic; a bad harness ID is caught elsewhere
+// (internal/containerctl's ResolveLaunchCmd on the LaunchHarness path
+// returns a proper error for the actual launch).
 //
 // YoloEnvVar is exported separately because execIntoContainer re-passes it
 // when attaching to an already-running container.

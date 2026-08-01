@@ -550,7 +550,7 @@ func TestReadOAuthTokenFile_TrimsWhitespace(t *testing.T) {
 // TestYoloEnvVar pins the runtime override YoloEnvVar computes for
 // VIBRATOR_YOLO_ARGS — the env var the in-container shell alias (see
 // templates/shells/{zshrc,bashrc,config.fish}) keys off of. This is a
-// SEPARATE decision from resolveLaunchCmd's argv append in internal/app: the
+// SEPARATE decision from internal/containerctl's ResolveLaunchCmd argv append: the
 // argv append affects the direct-launch `vibrate` invocation, while this env
 // var overrides the build-baked ENV default so an already-built image's
 // alias reflects --no-yolo without a rebuild.

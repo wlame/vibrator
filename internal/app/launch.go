@@ -145,11 +145,15 @@ func runContainer(ctx context.Context, dc docker.Client,
 		Volumes:       volumes,
 		Env:           envVars,
 		Labels:        labels,
-		AddHosts:      []string{"host.docker.internal:host-gateway"},
-		WorkingDir:    wsDir, // workspace is mounted at the same absolute path host-side
-		Stdin:         opts.Stdin,
-		Stdout:        opts.Stdout,
-		Stderr:        opts.Stderr,
+		// host network keeps host.docker.internal cheap and lets
+		// in-container tools reach host services without --add-host.
+		// We use bridge instead of host to keep Linux/macOS behavior
+		// uniform; --add-host below patches in host.docker.internal.
+		AddHosts:   []string{"host.docker.internal:host-gateway"},
+		WorkingDir: wsDir, // workspace is mounted at the same absolute path host-side
+		Stdin:      opts.Stdin,
+		Stdout:     opts.Stdout,
+		Stderr:     opts.Stderr,
 	})
 }
 

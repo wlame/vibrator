@@ -856,7 +856,8 @@ func TestGenerate_CopiesIntegrationsManifest(t *testing.T) {
 // PermissionBypassArgs). Baking both from the harness interface — rather
 // than hardcoding "claude --dangerously-skip-permissions" in the shell rc
 // templates — is what lets the alias and the direct-launch argv
-// (resolveLaunchCmd) share a single source of truth and never diverge.
+// (internal/containerctl's ResolveLaunchCmd) share a single source of
+// truth and never diverge.
 func TestGenerate_BakesYoloEnv(t *testing.T) {
 	out, err := dockerfile.Generate(dockerfile.Spec{
 		Harness: hrn(t, "claude-code"),

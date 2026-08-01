@@ -10,8 +10,9 @@ func TestTarget_EffectiveNormalization(t *testing.T) {
 		{"", Harness}, // zero value → harness
 		{Harness, Harness},
 		{Shell, Shell},
-		// Unknown values pass through; resolveLaunchCmd errors on them
-		// downstream rather than silently picking a default.
+		// Unknown values pass through; internal/containerctl's
+		// ResolveLaunchCmd errors on them downstream rather than silently
+		// picking a default.
 		{"weird", "weird"},
 	}
 	for _, tc := range cases {

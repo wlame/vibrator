@@ -90,9 +90,9 @@ var supportedShells = map[string]struct{}{
 
 // SupportedShell reports whether s is a shell the generator (and the
 // launch path) accepts. Exported so pin validation can reject a bad
-// `.vb` shell value BEFORE it reaches any exec path — resolveLaunchCmd
-// builds "/bin/"+shell, and container-reuse launches skip Generate's
-// own validation entirely.
+// `.vb` shell value BEFORE it reaches any exec path — internal/containerctl's
+// ResolveLaunchCmd builds "/bin/"+shell, and container-reuse launches skip
+// Generate's own validation entirely.
 func SupportedShell(s string) bool {
 	_, ok := supportedShells[s]
 	return ok
@@ -831,11 +831,11 @@ FROM extensions AS runtime
 	// alias in templates/shells/{zshrc,bashrc,config.fish} — the alias reads
 	// these two vars instead of a hardcoded "claude --dangerously-skip-
 	// permissions", so it can never drift from the harness's own
-	// PermissionBypassArgs (the same source resolveLaunchCmd uses for the
-	// direct-launch path). These are the build-time DEFAULTS; the launch
-	// code overrides VIBRATOR_YOLO_ARGS at `docker run`/`docker exec` time
-	// (via yoloEnvVar in internal/app/launch.go) so --no-yolo blanks the
-	// alias without requiring a rebuild.
+	// PermissionBypassArgs (the same source internal/containerctl's
+	// ResolveLaunchCmd uses for the direct-launch path). These are the
+	// build-time DEFAULTS; the launch code overrides VIBRATOR_YOLO_ARGS at
+	// `docker run`/`docker exec` time (via internal/containerenv's
+	// YoloEnvVar) so --no-yolo blanks the alias without requiring a rebuild.
 	launchBin := ""
 	if lc := spec.Harness.LaunchCommand(); len(lc) > 0 {
 		launchBin = lc[0]

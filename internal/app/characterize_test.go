@@ -8,8 +8,8 @@ package app
 // across a matrix of pins and options; any decomposition step that changes a
 // byte here changed behaviour.
 //
-// Regenerate deliberately with `-update` ONLY when a behaviour change is
-// intended. During the decomposition, a diff means a mistake.
+// Regenerate deliberately with `-update-characterize` ONLY when a behaviour
+// change is intended. During the decomposition, a diff means a mistake.
 
 import (
 	"context"
@@ -160,13 +160,14 @@ func renderRunSpec(spec docker.RunSpec, wsDir, mountsFP string) string {
 
 // buildFixtureHome creates a temp directory seeded with exactly the
 // on-disk shape that the five harnesses' HostMounts (claudecode.go,
-// codex.go, opencode.go, pi.go, kimicode.go) and launch.go's
+// codex.go, opencode.go, pi.go, kimicode.go) and internal/volumeset's
 // buildOptionalMounts probe for under $HOME. TestCharacterizeRunSpec
 // points $HOME at this directory (see t.Setenv below) instead of the
 // developer's real home.
 //
-// Without this seeding, hostMountsToVolumes would find almost none of
-// the MountFileIfExists / MountDirIfExists sources on a fresh $HOME, the
+// Without this seeding, internal/volumeset's hostMountsToVolumes would
+// find almost none of the MountFileIfExists / MountDirIfExists sources on
+// a fresh $HOME, the
 // RunSpec.Volumes list would collapse to nearly the bare workspace bind,
 // and this test would stop covering the mount-assembly logic that
 // internal/volumeset (Task 2) is about to refactor — precisely the
@@ -179,9 +180,9 @@ func renderRunSpec(spec docker.RunSpec, wsDir, mountsFP string) string {
 // them on demand, and doing so now lands inside this disposable temp
 // directory instead of the developer's real home.
 //
-// Maintenance note: a harness that gains a new HostMount (or launch.go a
-// new optional mount) needs a matching fixture entry here, or the new
-// mount will silently never fire in this test.
+// Maintenance note: a harness that gains a new HostMount (or
+// internal/volumeset gains a new optional mount) needs a matching fixture
+// entry here, or the new mount will silently never fire in this test.
 func buildFixtureHome(t *testing.T) string {
 	t.Helper()
 	home := t.TempDir()
@@ -231,9 +232,9 @@ func buildFixtureHome(t *testing.T) string {
 	// as pi (MountDirIfExists), no separate file probe.
 	mustDir(".kimi-code")
 
-	// launch.go buildOptionalMounts: D6 AWS credentials passthrough
-	// (directory) and D6b global gitconfig passthrough (regular file;
-	// suppressed only by the with-identity case's [identity] block).
+	// internal/volumeset's buildOptionalMounts: D6 AWS credentials
+	// passthrough (directory) and D6b global gitconfig passthrough (regular
+	// file; suppressed only by the with-identity case's [identity] block).
 	mustDir(".aws")
 	mustFile(".gitconfig")
 
@@ -241,9 +242,10 @@ func buildFixtureHome(t *testing.T) string {
 }
 
 // scrubbedCredentialEnvVars is every env var name any registered harness's
-// AuthEnvVars() reads via os.Getenv (see buildContainerEnv), unioned across
-// internal/harness/{claudecode,codex,opencode,pi,kimicode}. buildContainerEnv
-// forwards whichever of these happen to be set on the machine running the
+// AuthEnvVars() reads via os.Getenv (see internal/containerenv's
+// buildContainerEnv), unioned across internal/harness/{claudecode,codex,
+// opencode,pi,kimicode}. buildContainerEnv forwards whichever of these
+// happen to be set on the machine running the
 // test VERBATIM into the captured RunSpec — so without scrubbing them, a
 // developer machine (or CI runner) with e.g. ANTHROPIC_API_KEY exported gets
 // a golden comparison that embeds a real credential, and running
@@ -272,9 +274,9 @@ func TestCharacterizeRunSpec(t *testing.T) {
 	wsDir := t.TempDir()
 	fixtureHome := buildFixtureHome(t)
 
-	// Fixture directories for the user-mounts case (b): mountVolumes,
-	// mountDirs, and announceMounts are otherwise never exercised (see
-	// case "claude-code-with-user-mounts" below) because no case sets
+	// Fixture directories for the user-mounts case (b): internal/volumeset's
+	// mountVolumes, MountDirs, and Announce are otherwise never exercised
+	// (see case "claude-code-with-user-mounts" below) because no case sets
 	// pin.Mounts. mount.ResolveAll requires each entry to already exist as
 	// a directory, so these must be created before the case referencing
 	// them runs. Nested under wsDir (not a separate t.TempDir()) so the
@@ -389,12 +391,12 @@ func TestCharacterizeRunSpec(t *testing.T) {
 		},
 		{
 			// (b) User mounts (pin.Mounts / --mount) had zero coverage: no
-			// other case sets pin.Mounts, so mountVolumes, mountDirs,
-			// announceMounts, and harnessAutoAddsDirs only ever ran the
+			// other case sets pin.Mounts, so internal/volumeset's mountVolumes,
+			// MountDirs, Announce, and HarnessAutoAddsDirs only ever ran the
 			// empty-slice path. claude-code is used (not codex/opencode/pi)
 			// because it's the only harness whose ExtraDirArgs actually
 			// returns `--add-dir <path>` args (see claudecode.go) —
-			// harnessAutoAddsDirs is true here, exercising the Cmd-argv side
+			// HarnessAutoAddsDirs is true here, exercising the Cmd-argv side
 			// of the mount plumbing too, not just the Volumes side. One :ro
 			// and one :rw entry cover both ReadOnly branches of
 			// mount.Resolved.
@@ -412,7 +414,8 @@ func TestCharacterizeRunSpec(t *testing.T) {
 			// harness's LLMEnvVars were never exercised. codex is a
 			// provider-agnostic harness (SupportsLLMProvider() == true).
 			// ollama needs no credential (resolveAPIKey short-circuits to
-			// ("", nil) for local providers — see launch.go), so this case
+			// ("", nil) for local providers — see internal/containerenv's
+			// resolveAPIKey), so this case
 			// covers the LLM plumbing without involving any secret-shaped
 			// value. BaseURL is set so codex.LLMEnvVars' baseURL-present
 			// branch (OPENAI_BASE_URL = baseURL + "/v1") is covered too, not
@@ -459,9 +462,9 @@ func TestCharacterizeRunSpec(t *testing.T) {
 			for _, name := range scrubbedCredentialEnvVars {
 				t.Setenv(name, "")
 			}
-			// $DOCKER_HOST is read directly by buildDockerSocketMount
-			// (launch.go) on the DinD case, so a developer with it set to a
-			// custom socket path gets a different codex-backend-dind golden.
+			// $DOCKER_HOST is read directly by internal/volumeset's
+			// buildDockerSocketMount on the DinD case, so a developer with it
+			// set to a custom socket path gets a different codex-backend-dind golden.
 			// Fixed to empty alongside the credential scrub above so that
 			// case's Volumes/GroupAdd only ever reflect this test's own
 			// probing of the (also-redirected) $HOME, not an arbitrary host
@@ -480,8 +483,8 @@ func TestCharacterizeRunSpec(t *testing.T) {
 			// CLI resolves enabled extensions before calling runContainer
 			// (see app.go). Every case previously passed a hardcoded nil
 			// here regardless of pin.Extensions, which left
-			// buildContainerEnv's extension-auth-env forwarding loop
-			// (launch.go) dead code even in the one case that set
+			// internal/containerenv's buildContainerEnv extension-auth-env
+			// forwarding loop dead code even in the one case that set
 			// pin.Extensions.
 			var enabledExts []*extensions.Entry
 			for _, id := range tc.pin.Extensions {
@@ -519,9 +522,10 @@ func TestCharacterizeRunSpec(t *testing.T) {
 			opts.Stdout = os.Stdout
 			opts.Stderr = os.Stderr
 			opts.Stdin = strings.NewReader("")
-			// Fix the container username instead of letting defaultUsername
-			// fall through to HostUsername() (the real OS user running the
-			// test). hostMountsToVolumes/buildOptionalMounts build the
+			// Fix the container username instead of letting
+			// containeruser.Resolve fall through to HostUsername() (the real
+			// OS user running the test). internal/volumeset's
+			// hostMountsToVolumes/buildOptionalMounts build the
 			// container-side mount path as "/home/" + that username, so
 			// leaving it derived would embed the real machine's identity in
 			// the golden — on the developer's own box it happens to read

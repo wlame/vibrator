@@ -18,10 +18,11 @@
 //
 // # Layering
 //
-// app is the topmost internal package. It imports everything below
-// (config, docker, dockerfile, feature, harness, hostprobe, localprovider,
-// prereq, profile, runtime, wizard, workspace). Nothing internal imports
-// app.
+// app is the topmost internal package. It imports everything below (config,
+// containerctl, containerenv, containeruser, docker, dockerfile, extensions,
+// feature, harness, harnesslogin, hooktools, hostprobe, integration,
+// launchtarget, localprovider, lockfile, mount, profile, volumeset, wizard,
+// workspace). Nothing internal imports app.
 package app
 
 import (
@@ -259,10 +260,11 @@ func Run(ctx context.Context, opts Options) error {
 	// 2. Apply CLI flag overrides on top of pin values.
 	applyFlagOverrides(&pin, opts)
 
-	// The launch/runtime path (resolveLaunchCmd, yoloEnvVar) reads
-	// opts.NoYolo directly, not pin.NoYolo. Resolve it here so a pinned
-	// no_yolo=true takes effect on a bare `vibrate` too, not just when
-	// --no-yolo is passed on that particular invocation. See resolveNoYolo.
+	// The launch/runtime path (internal/containerctl's ResolveLaunchCmd,
+	// internal/containerenv's YoloEnvVar) reads opts.NoYolo directly, not
+	// pin.NoYolo. Resolve it here so a pinned no_yolo=true takes effect on
+	// a bare `vibrate` too, not just when --no-yolo is passed on that
+	// particular invocation. See resolveNoYolo.
 	opts.NoYolo = resolveNoYolo(pin.NoYolo, opts.NoYolo, opts.NoYoloSet)
 
 	// 3. Run the wizard for anything still unset.

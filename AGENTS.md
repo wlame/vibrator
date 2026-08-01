@@ -46,15 +46,20 @@ file and a wizard that fills in whatever isn't already pinned.
 
 ## `internal/` package map
 
-Adapted from `docs/reference/architecture.md`; the four packages marked
-**(not in that doc)** exist in the tree but predate/postdate its table —
-check that doc for drift too if you touch either.
+Kept in sync with `docs/reference/architecture.md`'s module map — update both
+if you touch either.
 
 | Package | Responsibility |
 |---------|----------------|
 | `cmd/vibrate` | Thin `main` — wires the Cobra root command. |
 | `internal/cli` | Every subcommand in its own file (run, build, wizard, extensions, …). |
 | `internal/app` | The orchestrator. `Run`'s full decision tree — see below. Topmost package; imports everything below. |
+| `internal/launchtarget` | The `Target` type selecting what `vibrate` exec's inside the container: the harness's own CLI, or a plain shell. |
+| `internal/volumeset` | Assembles the complete docker bind-mount set for a container launch (workspace, harness host mounts, optional auto-detected mounts, GPG agent socket, docker socket, user `--mount` entries). |
+| `internal/containerenv` | Assembles the complete environment-variable set for `docker run` / `docker exec` (harness auth, LLM vars, extension auth, `[identity]` override, YOLO override). |
+| `internal/containerctl` | Container-lifecycle mechanics: build the image, exec into a running container, wait for entrypoint readiness, resolve the launch argv. |
+| `internal/harnesslogin` | Mechanics of a harness's `--login` flow: run the login command, scrape the OAuth URL, write auth state back to the host. |
+| `internal/containeruser` | Resolves the container's Linux username and the host UID/GID at creation time. |
 | `internal/wizard` | The `charmbracelet/huh` form chain with adaptive gating. |
 | `internal/config` | The `.vb` TOML loader/writer and the `Pin` struct. |
 | `internal/harness` | The `Harness` interface + one implementation per built-in agent. |
@@ -69,10 +74,10 @@ check that doc for drift too if you touch either.
 | `internal/hostprobe` | Scans the host for installed harness plugins. |
 | `internal/prereq` | Host-side prereq verifiers/bootstrappers (HTTP/command/file probes; claude-mem). |
 | `internal/localprovider` | Ollama / LM Studio lifecycle. |
-| `internal/pinned` **(not in that doc)** | The single source of truth for every external download vibrator bakes into an image: exact version + hardcoded SHA-256 checksum per architecture. See "Gotchas" below. |
-| `internal/mount` **(not in that doc)** | Parses, validates, and fingerprints `--mount` / `.vb mounts` entries. Pure — no `internal/docker` import. |
-| `internal/lockfile` **(not in that doc)** | `flock(2)`-based advisory lock serializing the mutating setup phase per workspace. |
-| `internal/hooktools` **(not in that doc)** | Detects when a Claude Code hook shells out to a tool the resolved image won't provide. |
+| `internal/pinned` | The single source of truth for every external download vibrator bakes into an image: exact version + hardcoded SHA-256 checksum per architecture. See "Gotchas" below. |
+| `internal/mount` | Parses, validates, and fingerprints `--mount` / `.vb mounts` entries. Pure — no `internal/docker` import. |
+| `internal/lockfile` | `flock(2)`-based advisory lock serializing the mutating setup phase per workspace. |
+| `internal/hooktools` | Detects when a Claude Code hook shells out to a tool the resolved image won't provide. |
 
 The catalogue (`extensions/`) and runtime scripts/shells (`templates/`) are
 `embed.FS` trees compiled into the binary.
@@ -123,8 +128,9 @@ into `$GOPATH/bin`, which is **not** on `PATH` by default in a fresh shell —
 ## Gotchas and constraints
 
 - **800-line file ceiling.** Files should stay well under 800 lines; prefer
-  many small, cohesive files over few large ones. Two files currently
-  exceed it — see the decomposition note below.
+  many small, cohesive files over few large ones. `internal/dockerfile/dockerfile.go`
+  (911 lines) currently exceeds it — a pre-existing condition unrelated to
+  the app-orchestrator decomposition below.
 
 - **`.claude/` and `.superpowers/` are gitignored working directories, not
   project deliverables.** `.claude/` is covered by the root `.gitignore`.
@@ -154,13 +160,16 @@ into `$GOPATH/bin`, which is **not** on `PATH` by default in a fresh shell —
   shipped extension's download is actually verified, since this table
   can't.
 
-- **`internal/app/app.go` (1062 lines) and `internal/app/launch.go` (1468
-  lines) both exceed the 800-line ceiling.** This is known and was
-  deliberately **not** addressed in this remediation cycle — decomposing
-  the orchestrator is real structural work with its own risk profile and
-  belongs in a dedicated follow-up, not folded into an unrelated fix.
-  Don't casually split these files as a side effect of another change;
-  treat a decomposition as its own reviewed piece of work.
+- **The orchestrator was decomposed out of two oversized files.** What used
+  to be a 1062-line `internal/app/app.go` and a 1468-line
+  `internal/app/launch.go` are now `app.go` (613 lines) and `launch.go` (187
+  lines) — the rest moved into `internal/launchtarget`, `internal/volumeset`,
+  `internal/containerenv`, `internal/containerctl`, `internal/harnesslogin`,
+  and `internal/containeruser` (see the package map above), plus
+  `internal/app/login.go`, `pinflow.go`, `plan.go`, `specs.go`, and
+  `readiness.go` for what stayed in `app` itself. This was deliberately its
+  own reviewed piece of work — a verified pure refactor — rather than folded
+  into an unrelated fix; that's the model for any future decomposition too.
 
 - **Determinism matters in `internal/dockerfile`.** Same `Spec` in must
   produce byte-identical Dockerfile bytes out — golden-file tests and

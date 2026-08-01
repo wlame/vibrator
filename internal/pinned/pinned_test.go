@@ -85,8 +85,16 @@ func TestAllReturnsIndependentChecksumMaps(t *testing.T) {
 	const (
 		name = "ripgrep"
 		arch = "amd64"
-		want = "1c9297be4a084eea7ecaedf93eb03d058d6faae29bbc57ecdaf5063921491599"
 	)
+	// Same reasoning as TestByNameReturnsIndependentChecksumMap: capture the
+	// current value instead of hardcoding one, so a version bump doesn't fail
+	// a test that isn't about the version.
+	d0, ok0 := pinned.ByName(name)
+	if !ok0 {
+		t.Fatalf("%s not in the table", name)
+	}
+	want := d0.Checksums[arch]
+
 	all := pinned.All()
 	mutated := false
 	for i := range all {
@@ -124,8 +132,17 @@ func TestByNameReturnsIndependentChecksumMap(t *testing.T) {
 	const (
 		name = "just"
 		arch = "amd64"
-		want = "fa2a8ec1015d9df5330941ade12437488fc40d33f9c9f8cd4eb70a26de11b639"
 	)
+	// Captured from the table rather than hardcoded: the property under test
+	// is "mutating a returned map doesn't corrupt the table", which is
+	// independent of what the checksum currently is. A literal here would
+	// make every version bump fail this test for no reason.
+	d0, ok := pinned.ByName(name)
+	if !ok {
+		t.Fatalf("%s not in the table", name)
+	}
+	want := d0.Checksums[arch]
+
 	d, ok := pinned.ByName(name)
 	if !ok {
 		t.Fatalf("%s not in the table", name)

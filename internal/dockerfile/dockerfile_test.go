@@ -13,6 +13,7 @@ import (
 	"github.com/wlame/vibrator/internal/feature"
 	"github.com/wlame/vibrator/internal/harness"
 	_ "github.com/wlame/vibrator/internal/harness/all" // register built-in harnesses
+	"github.com/wlame/vibrator/internal/pinned"
 	"github.com/wlame/vibrator/internal/profile"
 )
 
@@ -1112,7 +1113,17 @@ func TestGenerate_CodexStripPinnedModels(t *testing.T) {
 // TestGenerate_JustInBaseStage pins the always-on just install: stage 1 is
 // shared by every harness, so the pinned casey/just release line must
 // appear in every generated Dockerfile regardless of harness or profile.
+//
+// The version is read from the pinned table rather than written here as a
+// literal. The invariant under test is "every base stage installs just from
+// the pinned casey/just release", not "the pin is currently 1.57.0" — so a
+// version bump should touch internal/pinned/deps.go and the goldens, and
+// leave this test alone.
 func TestGenerate_JustInBaseStage(t *testing.T) {
+	just, ok := pinned.ByName("just")
+	if !ok {
+		t.Fatal("just missing from the pinned table")
+	}
 	for _, id := range []string{"claude-code", "codex", "kimi-code", "opencode", "pi"} {
 		t.Run(id, func(t *testing.T) {
 			out, err := dockerfile.Generate(dockerfile.Spec{Harness: hrn(t, id), Shell: "zsh", Profile: "minimal"})
@@ -1120,11 +1131,11 @@ func TestGenerate_JustInBaseStage(t *testing.T) {
 				t.Fatal(err)
 			}
 			s := string(out)
-			if !strings.Contains(s, "just-1.56.0-") {
-				t.Error("base stage missing the pinned just install")
+			if !strings.Contains(s, "just-"+just.Version+"-") {
+				t.Errorf("base stage missing the pinned just install (want just-%s-)", just.Version)
 			}
-			if !strings.Contains(s, "github.com/casey/just/releases/download/1.56.0/") {
-				t.Error("just must install from the pinned casey/just release")
+			if !strings.Contains(s, "github.com/casey/just/releases/download/"+just.Version+"/") {
+				t.Errorf("just must install from the pinned casey/just release %s", just.Version)
 			}
 		})
 	}

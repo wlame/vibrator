@@ -75,10 +75,20 @@ deliberately blank to be re-asked):
 |------|------------|---------|
 | **[Harness](../../guides/harnesses.md)** | harness unset | `claude-code`, `codex`, `kimi-code`, `opencode`, `pi` |
 | **Profile** | profile unset | `minimal`, `backend`, `frontend`, `full` |
-| **Shell** | shell unset | `bash`, `zsh`, `fish` |
 | **LLM provider** | LLM unset *and* harness supports it | `openai`, `anthropic`, `ollama`, `lmstudio`, `openai-compat` |
-| **Extensions** | always | multi-select from the harness's [catalogue](../../guides/extensions.md) |
+| **Extensions** | always | `Recommended` / `None` / `Everything` / `Choose individually…` |
 | **Tool packs** | no pack decision yet in `with`/`no` | multi-select from the five [packs](../features.md#tool-packs) |
+
+!!! note "Shell is no longer asked"
+    It is cosmetic, reversible by editing `.vb`, and defaults to `zsh` on save — so it
+    spent a whole wizard page on the least consequential field in the pin. Use
+    `--shell=bash|fish`, or edit `.vb`, to change it.
+
+Only **Choose individually…** opens the tabbed picker. The other three resolve to an ID
+list directly, which is what keeps the catalogue's ~40 entries from being ~40 decisions on
+first run. `Recommended` means the catalogue's `default: true` entries plus anything
+[already detected on your host](hostprobe.md) — exactly what the picker pre-checks, computed
+by the same function so the two cannot drift.
 
 The tool-packs step records **both** directions — chosen packs into `with`, declined ones
 into `no`. That's what stops it re-asking on every `reconfigure`: without recording the

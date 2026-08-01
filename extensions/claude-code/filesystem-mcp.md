@@ -1,6 +1,7 @@
 ---
 name: Filesystem MCP
 kind: mcp
+category: dev-tools
 default: false
 size_mb: 5
 host_aliases: [filesystem]

@@ -2,6 +2,7 @@
 name: code-review
 description: Slash-command plugin for opinionated, structured code reviews
 kind: plugin
+category: dev-tools
 default: true
 size_mb: 1
 install: |

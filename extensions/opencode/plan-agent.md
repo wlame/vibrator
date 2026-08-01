@@ -2,6 +2,7 @@
 name: Plan agent (built-in)
 description: Built-in read-only planning agent — useful for architectural sessions
 kind: subagent
+category: harness-specific
 default: true
 size_mb: 0
 install: |

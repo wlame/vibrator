@@ -1,6 +1,7 @@
 ---
 name: Sentry
 kind: plugin
+category: observability
 default: false
 size_mb: 1
 auth:

@@ -2,6 +2,7 @@
 name: Sequential Thinking
 description: Lets the agent emit explicit step-by-step reasoning for complex tasks
 kind: mcp
+category: ai-integration
 default: true
 size_mb: 5
 deps:

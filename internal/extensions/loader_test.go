@@ -1,6 +1,7 @@
 package extensions
 
 import (
+	"os"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -405,5 +406,38 @@ Body.
 	p := parseEntryForTest(t, "codex", "plain.md", plain)
 	if p.PinnedModels != nil {
 		t.Errorf("PinnedModels = %v, want nil when absent", p.PinnedModels)
+	}
+}
+
+// Every shipped catalogue entry must declare a valid category.
+//
+// Categories were 38% unset when the wizard was reworked, which made them
+// useless as a grouping or filter axis — the reason the picker still groups
+// by Kind. Backfilling was only worth doing if it stays backfilled, so this
+// is the guard: a new entry without a category fails the suite rather than
+// silently re-eroding the metadata.
+func TestAllEntriesDeclareAValidCategory(t *testing.T) {
+	// Read the real catalogue off disk rather than the embedded FS: this
+	// file is `package extensions`, so importing the root package (which
+	// owns the embed) would be an import cycle.
+	all, err := LoadAll(os.DirFS("../.."))
+	if err != nil {
+		t.Fatalf("LoadAll: %v", err)
+	}
+	if len(all) == 0 {
+		t.Fatal("catalogue is empty — the test would pass vacuously")
+	}
+	valid := make(map[Category]bool, len(AllCategories))
+	for _, c := range AllCategories {
+		valid[c] = true
+	}
+	for key, e := range all {
+		if e.Category == "" {
+			t.Errorf("%s: no category declared", key)
+			continue
+		}
+		if !valid[e.Category] {
+			t.Errorf("%s: category %q is not in AllCategories", key, e.Category)
+		}
 	}
 }

@@ -1,6 +1,7 @@
 ---
 name: cc-thingz (umputun bundle)
 kind: plugin
+category: dev-tools
 default: false
 size_mb: 5
 install: |

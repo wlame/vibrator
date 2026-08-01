@@ -1,6 +1,7 @@
 ---
 name: Playwright MCP
 kind: mcp
+category: web-browser
 default: false
 size_mb: 500
 host_aliases: [playwright]

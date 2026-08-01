@@ -4,7 +4,9 @@ import (
 	"strings"
 	"testing"
 
+	vibrator "github.com/wlame/vibrator"
 	"github.com/wlame/vibrator/internal/extensions"
+	"github.com/wlame/vibrator/internal/hostprobe"
 )
 
 func TestFormatEntryLabel_PlainEntry(t *testing.T) {
@@ -242,5 +244,77 @@ func TestPinnedModelsIn(t *testing.T) {
 	}
 	if got := pinnedModelsIn(entries, nil); got != nil {
 		t.Errorf("pinnedModelsIn = %v, want nil for empty selection", got)
+	}
+}
+
+// --- extension presets -----------------------------------------------------
+
+func presetTestEntries() map[string]*extensions.Entry {
+	return map[string]*extensions.Entry{
+		"claude-code/a": {ID: "a", Harness: "claude-code", Default: true},
+		"claude-code/b": {ID: "b", Harness: "claude-code"},
+		"claude-code/c": {ID: "c", Harness: "claude-code"},
+		"codex/z":       {ID: "z", Harness: "codex", Default: true},
+	}
+}
+
+// "Recommended" must mean the catalogue defaults — and must not leak
+// entries belonging to a different harness.
+func TestRecommendedExtensionIDs_DefaultsOnly(t *testing.T) {
+	got := recommendedExtensionIDs("claude-code", presetTestEntries(), nil)
+	if len(got) != 1 || got[0] != "a" {
+		t.Errorf("recommended = %v, want [a]", got)
+	}
+}
+
+// Anything already installed on the host counts as recommended too, even
+// without `default: true` — that is what the picker pre-checks, and the
+// two must agree.
+func TestRecommendedExtensionIDs_IncludesHostDetected(t *testing.T) {
+	host := map[string]hostprobe.Detected{
+		"claude-code": {Installed: true, PluginIDs: []string{"b"}},
+	}
+	got := recommendedExtensionIDs("claude-code", presetTestEntries(), host)
+	if len(got) != 2 || got[0] != "a" || got[1] != "b" {
+		t.Errorf("recommended = %v, want [a b]", got)
+	}
+}
+
+func TestAllExtensionIDs_ScopedToHarness(t *testing.T) {
+	got := allExtensionIDs("claude-code", presetTestEntries())
+	want := []string{"a", "b", "c"}
+	if len(got) != len(want) {
+		t.Fatalf("all = %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("all = %v, want %v", got, want)
+		}
+	}
+}
+
+// Order must be stable: pin.Extensions feeds the variant fingerprint, so
+// an unstable order would change the image tag between identical runs.
+func TestExtensionPresets_StableOrder(t *testing.T) {
+	e := presetTestEntries()
+	for i := 0; i < 20; i++ {
+		a := allExtensionIDs("claude-code", e)
+		if a[0] != "a" || a[1] != "b" || a[2] != "c" {
+			t.Fatalf("unstable order on iteration %d: %v", i, a)
+		}
+	}
+}
+
+// The real catalogue must actually have defaults, or "Recommended" silently
+// degrades to "None" for every user.
+func TestRecommendedExtensionIDs_RealCatalogueIsNonEmpty(t *testing.T) {
+	all, err := extensions.LoadAll(vibrator.ExtensionsFS)
+	if err != nil {
+		t.Fatalf("LoadAll: %v", err)
+	}
+	for _, h := range []string{"claude-code", "codex"} {
+		if got := recommendedExtensionIDs(h, all, nil); len(got) == 0 {
+			t.Errorf("%s: Recommended resolves to nothing — the preset would be a no-op", h)
+		}
 	}
 }

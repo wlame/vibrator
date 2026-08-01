@@ -1,6 +1,7 @@
 ---
 name: Local model via LM Studio
 kind: tool
+category: ai-integration
 default: false
 size_mb: 0
 install: |

@@ -2,6 +2,7 @@
 name: GitHub
 description: OpenAI's first-party GitHub plugin for Codex (issues, PRs, repos)
 kind: plugin
+category: version-control
 default: true
 size_mb: 1
 auth:

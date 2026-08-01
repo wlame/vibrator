@@ -1,6 +1,7 @@
 ---
 name: Cloudflare
 kind: plugin
+category: cloud-infrastructure
 default: false
 size_mb: 1
 auth:

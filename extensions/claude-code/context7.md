@@ -2,6 +2,7 @@
 name: context7
 description: Up-to-date library docs MCP — fetches API references for any library on demand
 kind: mcp
+category: documentation
 default: true
 size_mb: 1
 install: |

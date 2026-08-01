@@ -1,6 +1,7 @@
 ---
 name: PostgreSQL MCP (read-only)
 kind: mcp
+category: databases
 default: false
 size_mb: 15
 host_aliases: [postgres]

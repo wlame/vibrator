@@ -170,3 +170,58 @@ func setFrom(items []string) map[string]bool {
 // but the picker file has its own sort import. Touching package-local
 // helpers only.
 var _ = sort.Strings // intentional: documents shared sort dep
+
+// --- extension presets ------------------------------------------------------
+
+// Extension preset values. Stored only in wizard-local state — the pin
+// records the resolved ID list, never the preset, so a `.vb` stays a
+// literal description of what gets built.
+const (
+	presetRecommended = "recommended"
+	presetNone        = "none"
+	presetAll         = "all"
+	presetCustom      = "custom"
+)
+
+// recommendedExtensionIDs is the set the wizard installs for "Recommended":
+// every entry the catalogue marks `default: true`, plus anything already
+// detected on the host for this harness.
+//
+// This is deliberately the SAME rule the tabbed picker uses to pre-check
+// rows (see newModel). Keeping one function for both means "Recommended"
+// and "open the picker and press Enter" can never drift apart — which they
+// would, silently, if each computed its own set.
+func recommendedExtensionIDs(harnessID string, entries map[string]*extensions.Entry,
+	hostDetected map[string]hostprobe.Detected,
+) []string {
+	set := preCheckedExtensionIDs(harnessID, entries, hostDetected)
+	for _, e := range entries {
+		if e.Harness == harnessID && e.Default {
+			set[e.ID] = true
+		}
+	}
+	return sortedSetKeys(set)
+}
+
+// allExtensionIDs is every catalogue entry for the harness.
+func allExtensionIDs(harnessID string, entries map[string]*extensions.Entry) []string {
+	set := make(map[string]bool)
+	for _, e := range entries {
+		if e.Harness == harnessID {
+			set[e.ID] = true
+		}
+	}
+	return sortedSetKeys(set)
+}
+
+// sortedSetKeys returns a set's keys in stable order, so the resulting
+// pin.Extensions list — and therefore the variant fingerprint — doesn't
+// change between runs with identical input.
+func sortedSetKeys(set map[string]bool) []string {
+	out := make([]string, 0, len(set))
+	for id := range set {
+		out = append(out, id)
+	}
+	sort.Strings(out)
+	return out
+}

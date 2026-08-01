@@ -78,7 +78,6 @@ type Result struct {
 type Steps struct {
 	Harness    bool
 	Profile    bool
-	Shell      bool
 	LLM        bool
 	Extensions bool
 
@@ -101,7 +100,10 @@ func PlanSteps(in Input) Steps {
 
 	s.Harness = in.Initial.Harness == ""
 	s.Profile = in.Initial.Profile == ""
-	s.Shell = in.Initial.Shell == ""
+	// No Shell step: it is cosmetic, reversible by editing `.vb`, and
+	// persistPin already defaults it to zsh. Asking every user about it
+	// spent a full wizard page on the least consequential field in the pin.
+	// `--shell=bash|fish` still works, as does editing `.vb`.
 	s.Extensions = true // always show extensions step — empty selection is valid
 	s.ToolPacks = !pinsAnyToolPack(in.Initial)
 
@@ -158,6 +160,13 @@ func Run(ctx context.Context, in Input) (Result, error) {
 		groups = append(groups, g)
 	}
 
+	var extPreset *string
+	if steps.Extensions {
+		var g *huh.Group
+		g, extPreset = buildExtensionPresetGroup()
+		groups = append(groups, g)
+	}
+
 	// Run the huh form for the core steps (harness / profile / shell
 	// / LLM). The extensions step is handled SEPARATELY below by a
 	// custom Bubble Tea picker that supports tab navigation — huh
@@ -191,21 +200,36 @@ func Run(ctx context.Context, in Input) (Result, error) {
 		commitToolPacks(&pin, *packSel)
 	}
 
-	// Tabbed extension picker — replaces the old per-kind huh groups.
+	// Resolve the extensions preset. Only "Choose individually" opens the
+	// tabbed picker; the other three resolve to an ID list directly, which
+	// is what turns the heaviest wizard step into a single keystroke.
 	if steps.Extensions && len(in.Extensions) > 0 && pin.Harness != "" {
-		res, err := RunPicker(ctx, pickerInput{
-			HarnessID:        pin.Harness,
-			Entries:          in.Extensions,
-			HostDetected:     in.HostDetected,
-			InitialSelection: pin.Extensions,
-		})
-		if err != nil {
-			return Result{}, fmt.Errorf("extension picker: %w", err)
+		choice := presetRecommended
+		if extPreset != nil {
+			choice = *extPreset
 		}
-		if res.Cancelled {
-			return Result{Pin: pin, Cancelled: true}, nil
+		switch choice {
+		case presetNone:
+			pin.Extensions = nil
+		case presetAll:
+			pin.Extensions = allExtensionIDs(pin.Harness, in.Extensions)
+		case presetCustom:
+			res, err := RunPicker(ctx, pickerInput{
+				HarnessID:        pin.Harness,
+				Entries:          in.Extensions,
+				HostDetected:     in.HostDetected,
+				InitialSelection: pin.Extensions,
+			})
+			if err != nil {
+				return Result{}, fmt.Errorf("extension picker: %w", err)
+			}
+			if res.Cancelled {
+				return Result{Pin: pin, Cancelled: true}, nil
+			}
+			pin.Extensions = res.SelectedIDs
+		default: // presetRecommended
+			pin.Extensions = recommendedExtensionIDs(pin.Harness, in.Extensions, in.HostDetected)
 		}
-		pin.Extensions = res.SelectedIDs
 
 		// Model-pinned subagents: if any selected entry declares pinned
 		// models, ask ONCE whether to keep them or strip them at build.
@@ -307,20 +331,6 @@ func buildCoreGroups(pin *config.Pin, steps Steps) []*huh.Group {
 		))
 	}
 
-	if steps.Shell {
-		groups = append(groups, huh.NewGroup(
-			huh.NewSelect[string]().
-				Title("Default shell").
-				Description("Shell the container's user lands in by default.").
-				Options(
-					huh.NewOption("zsh (recommended)", "zsh"),
-					huh.NewOption("bash", "bash"),
-					huh.NewOption("fish", "fish"),
-				).
-				Value(&pin.Shell),
-		))
-	}
-
 	return groups
 }
 
@@ -408,4 +418,31 @@ func containsID(ids []string, want string) bool {
 		}
 	}
 	return false
+}
+
+// buildExtensionPresetGroup builds the extensions preset step and returns
+// the group plus a scratch binding the caller reads after the form runs.
+//
+// Why a preset at all: the catalogue is ~40 entries for the main harnesses,
+// and asking a first-time user to adjudicate all of them is the single
+// heaviest moment in the wizard — for the LEAST consequential choice in it.
+// Extensions are purely additive and changeable later with `vibrate
+// reconfigure`, unlike profile, which decides a multi-GB image in one
+// keystroke. So the common paths are one keystroke here too, and the full
+// picker is still one keystroke away.
+func buildExtensionPresetGroup() (*huh.Group, *string) {
+	choice := presetRecommended
+	group := huh.NewGroup(
+		huh.NewSelect[string]().
+			Title("Extensions").
+			Description("Plugins, MCP servers, skills and agents baked into the image.").
+			Options(
+				huh.NewOption("Recommended — the catalogue defaults, plus anything already on your host", presetRecommended),
+				huh.NewOption("None — add later with `vibrate reconfigure`", presetNone),
+				huh.NewOption("Everything — the whole catalogue for this harness", presetAll),
+				huh.NewOption("Choose individually… — open the full picker", presetCustom),
+			).
+			Value(&choice),
+	)
+	return group, &choice
 }

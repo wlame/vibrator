@@ -1,6 +1,7 @@
 ---
 name: Hugging Face
 kind: plugin
+category: ai-integration
 default: false
 size_mb: 1
 auth:

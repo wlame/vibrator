@@ -2,6 +2,7 @@
 name: feature-dev
 description: Plugin with feature-dev workflow agents (explorer / architect / reviewer)
 kind: plugin
+category: dev-tools
 default: true
 size_mb: 2
 install: |

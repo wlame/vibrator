@@ -1,6 +1,7 @@
 ---
 name: oh-my-pi (omp)
 kind: plugin
+category: harness-specific
 default: false
 size_mb: 0
 deps:

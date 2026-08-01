@@ -1,6 +1,7 @@
 ---
 name: GitHub MCP
 kind: mcp
+category: version-control
 default: false
 size_mb: 25
 host_aliases: [github]

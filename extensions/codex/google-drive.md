@@ -1,6 +1,7 @@
 ---
 name: Google Drive
 kind: plugin
+category: documentation
 default: false
 size_mb: 1
 install: |

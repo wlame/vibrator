@@ -1,6 +1,7 @@
 ---
 name: Figma
 kind: plugin
+category: design-ui
 default: false
 size_mb: 1
 auth:

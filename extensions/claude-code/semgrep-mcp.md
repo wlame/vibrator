@@ -1,6 +1,7 @@
 ---
 name: Semgrep MCP
 kind: mcp
+category: security
 default: false
 size_mb: 80
 host_aliases: [semgrep]

@@ -1,6 +1,7 @@
 ---
 name: SQLite MCP
 kind: mcp
+category: databases
 default: false
 size_mb: 10
 host_aliases: [sqlite]

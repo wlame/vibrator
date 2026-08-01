@@ -1,6 +1,7 @@
 ---
 name: Notion
 kind: plugin
+category: project-management
 default: false
 size_mb: 1
 auth:

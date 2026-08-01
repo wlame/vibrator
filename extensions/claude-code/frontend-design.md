@@ -1,6 +1,7 @@
 ---
 name: frontend-design
 kind: plugin
+category: design-ui
 default: false
 size_mb: 2
 install: |

@@ -1,6 +1,7 @@
 ---
 name: SuperClaude
 kind: plugin
+category: dev-tools
 default: false
 size_mb: 30
 deps:

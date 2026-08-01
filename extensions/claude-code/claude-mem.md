@@ -2,6 +2,7 @@
 id: claude-mem
 name: claude-mem
 kind: plugin
+category: memory
 default: false
 size_mb: 200
 deps:

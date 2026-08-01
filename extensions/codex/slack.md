@@ -1,6 +1,7 @@
 ---
 name: Slack
 kind: plugin
+category: communication
 default: false
 size_mb: 1
 auth:

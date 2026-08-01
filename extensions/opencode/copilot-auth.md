@@ -1,6 +1,7 @@
 ---
 name: GitHub Copilot auth
 kind: tool
+category: harness-specific
 default: false
 size_mb: 0
 install: |

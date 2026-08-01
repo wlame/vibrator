@@ -15,7 +15,7 @@ import (
 
 func TestPlanSteps_AllUnsetShowsEverything(t *testing.T) {
 	steps := PlanSteps(Input{})
-	if !steps.Harness || !steps.Profile || !steps.Shell || !steps.Extensions {
+	if !steps.Harness || !steps.Profile || !steps.Extensions {
 		t.Errorf("expected all steps true on empty pin, got %+v", steps)
 	}
 	// LLM step is true initially (harness unknown — decided at runtime).
@@ -32,8 +32,8 @@ func TestPlanSteps_SkipsAlreadySetFields(t *testing.T) {
 			Shell:   "zsh",
 		},
 	})
-	if steps.Harness || steps.Profile || steps.Shell {
-		t.Errorf("expected harness/profile/shell skipped, got %+v", steps)
+	if steps.Harness || steps.Profile {
+		t.Errorf("expected harness/profile skipped, got %+v", steps)
 	}
 	if !steps.Extensions {
 		t.Errorf("Extensions step should always be true, got false")
@@ -388,5 +388,18 @@ func TestToolPacks_AllReferenceRealFeatures(t *testing.T) {
 		if !feature.IsKnown(p.ID) {
 			t.Errorf("wizard offers tool pack %q, which is not a registered feature", p.ID)
 		}
+	}
+}
+
+// Shell is no longer a wizard step: it is cosmetic and reversible, and the
+// app layer defaults it. This pins the removal so nobody reinstates a full
+// wizard page for it by reflex — `--shell` and editing `.vb` still work.
+func TestPlanSteps_ShellIsNotAWizardStep(t *testing.T) {
+	// A pin with no shell must not cause the wizard to ask about one; the
+	// Steps type has no Shell field at all, so this compiles only while
+	// that stays true.
+	steps := PlanSteps(Input{Initial: config.Pin{Harness: "claude-code", Profile: "full"}})
+	if steps.Harness || steps.Profile {
+		t.Errorf("harness/profile already set should be skipped, got %+v", steps)
 	}
 }

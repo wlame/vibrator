@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"strings"
 	"testing"
@@ -564,5 +565,63 @@ func TestCharacterizeRunSpec(t *testing.T) {
 				t.Errorf("RunSpec changed.\n--- want ---\n%s\n--- got ---\n%s", want, got)
 			}
 		})
+	}
+}
+
+// renderRunSpecFields lists every docker.RunSpec field renderRunSpec
+// serializes today (mirrors the field list in renderRunSpec itself — keep
+// the two in lockstep). TestRenderRunSpecCoversAllFields checks this list
+// against the live struct via reflection so a new field can't silently slip
+// past the characterization goldens uncovered.
+var renderRunSpecFields = map[string]bool{
+	"Image":         true,
+	"ContainerName": true,
+	"Interactive":   true,
+	"Detach":        true,
+	"Remove":        true,
+	"Network":       true,
+	"Privileged":    true,
+	"Init":          true,
+	"ShmSize":       true,
+	"SecurityOpts":  true,
+	"CapAdd":        true,
+	"GroupAdd":      true,
+	"AddHosts":      true,
+	"Volumes":       true,
+	"Env":           true,
+	"Labels":        true,
+	"WorkingDir":    true,
+	"Hostname":      true,
+	"Cmd":           true,
+}
+
+// renderRunSpecExemptFields are docker.RunSpec fields renderRunSpec
+// deliberately does NOT serialize: Stdin/Stdout/Stderr are io interfaces,
+// not comparable/serializable request data, and carry no behaviour a
+// decomposition refactor could change (see renderRunSpec's doc comment).
+var renderRunSpecExemptFields = map[string]bool{
+	"Stdin":  true,
+	"Stdout": true,
+	"Stderr": true,
+}
+
+// TestRenderRunSpecCoversAllFields guards the characterization goldens
+// against silent staleness. renderRunSpec hand-lists the docker.RunSpec
+// fields it serializes; it's complete today, but nothing stops
+// docker.RunSpec from growing a field renderRunSpec never learns to print —
+// the goldens would then keep passing while quietly no longer covering that
+// field. This test walks docker.RunSpec via reflection and fails, naming
+// the field, whenever one is neither rendered nor explicitly exempted.
+func TestRenderRunSpecCoversAllFields(t *testing.T) {
+	typ := reflect.TypeOf(docker.RunSpec{})
+	for i := 0; i < typ.NumField(); i++ {
+		name := typ.Field(i).Name
+		if renderRunSpecFields[name] || renderRunSpecExemptFields[name] {
+			continue
+		}
+		t.Errorf("docker.RunSpec gained field %q, which renderRunSpec does not serialize and "+
+			"this test does not exempt — add it to renderRunSpec (and renderRunSpecFields or "+
+			"renderRunSpecExemptFields above) in internal/app/characterize_test.go so the "+
+			"characterization goldens actually cover it", name)
 	}
 }

@@ -20,7 +20,6 @@ cat > "$VIBRATOR_CODEX_BAKED_MCP" <<'JSON'
 [{"name":"baked-stdio","transport":{"type":"stdio","command":"npx","args":["-y","pkg"],"env":{}}},
  {"name":"baked-http","transport":{"type":"streamable_http","url":"https://example.com/mcp"}}]
 JSON
-export VIBRATOR_MANIFEST="$T/none.json"; echo '[]' > "$VIBRATOR_MANIFEST"
 export VIBRATOR_HARNESS=codex
 sh "$MAT"
 got=$(cat "$CODEX_HOME/config.toml")
@@ -41,7 +40,6 @@ export VIBRATOR_CODEX_BAKED_MCP="$T1B/baked.json"
 cat > "$VIBRATOR_CODEX_BAKED_MCP" <<'JSON'
 [{"name":"baked-multi","transport":{"type":"stdio","command":"npx","args":["-y","pkg","--flag","value with space"],"env":{"FOO":"bar","BAZ":"qux value"}}}]
 JSON
-export VIBRATOR_MANIFEST="$T1B/none.json"; echo '[]' > "$VIBRATOR_MANIFEST"
 export VIBRATOR_HARNESS=codex
 sh "$MAT"
 got1b=$(codex mcp list --json 2>/dev/null | jq -c '.[] | select(.name == "baked-multi") | .transport')
@@ -62,17 +60,6 @@ rm -f "$CODEX_HOME/config.host.toml"
 sh "$MAT"
 check contains "$(cat "$CODEX_HOME/config.toml")" 'prebaked' "no-host: baked config left intact"
 
-# --- Case 3: manifest mode=off removes an entry ---
-T3=$(mktemp -d); export CODEX_HOME="$T3/.codex"; mkdir -p "$CODEX_HOME"
-codex mcp add doomed -- some-cmd >/dev/null 2>&1
-export VIBRATOR_MANIFEST="$T3/m.json"
-echo '[{"harness":"codex","mcp":{"name":"doomed","http":{"url":"https://h/mcp"}}}]' > "$VIBRATOR_MANIFEST"
-export VIBRATOR_INTEGRATION_MODE_DOOMED=off
-export VIBRATOR_CODEX_BAKED_MCP="$T3/nobaked.json"; echo '[]' > "$VIBRATOR_CODEX_BAKED_MCP"
-rm -f "$CODEX_HOME/config.host.toml"
-sh "$MAT"
-if grep -q 'doomed' "$CODEX_HOME/config.toml" 2>/dev/null; then echo "FAIL: mode=off did not remove"; fail=1; else echo "ok: mode=off removed the entry"; fi
-
 # --- Case 4: missing jq or codex -> no-op, exits 0 (never blocks startup) ---
 T4=$(mktemp -d); export CODEX_HOME="$T4/.codex"; mkdir -p "$CODEX_HOME"
 FAKEBIN="$T4/fakebin"; mkdir -p "$FAKEBIN"
@@ -90,7 +77,6 @@ printf 'name = "shared"\nmodel = "baked"\n' > "$CODEX_HOME/agents/shared.toml"
 printf 'name = "shared"\nmodel = "host"\n' > "$CODEX_HOME/agents.host/shared.toml"
 printf 'name = "host-only"\n' > "$CODEX_HOME/agents.host/host-only.toml"
 export VIBRATOR_CODEX_BAKED_MCP="$T5/baked.json"; echo '[]' > "$VIBRATOR_CODEX_BAKED_MCP"
-export VIBRATOR_MANIFEST="$T5/manifest.json"; echo '[]' > "$VIBRATOR_MANIFEST"
 sh "$MAT"
 check contains "$(cat "$CODEX_HOME/agents/shared.toml")" 'model = "host"' "host wins on agent name collision"
 [ -f "$CODEX_HOME/agents/baked-only.toml" ] && echo "ok: baked-only agent survives" || { echo "FAIL: baked-only agent missing"; fail=1; }
@@ -100,7 +86,6 @@ check contains "$(cat "$CODEX_HOME/agents/shared.toml")" 'model = "host"' "host 
 T5B=$(mktemp -d); export CODEX_HOME="$T5B/.codex"; mkdir -p "$CODEX_HOME/agents"
 printf 'name = "keep"\n' > "$CODEX_HOME/agents/keep.toml"
 export VIBRATOR_CODEX_BAKED_MCP="$T5B/baked.json"; echo '[]' > "$VIBRATOR_CODEX_BAKED_MCP"
-export VIBRATOR_MANIFEST="$T5B/manifest.json"; echo '[]' > "$VIBRATOR_MANIFEST"
 sh "$MAT"
 check exact "$(ls "$CODEX_HOME/agents")" 'keep.toml' "no host agents dir: baked agents untouched"
 

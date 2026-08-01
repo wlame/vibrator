@@ -4,7 +4,7 @@
 # Harness:  opencode (OpenCode)
 # Profile:  frontend
 # Shell:    bash
-# Features: node,playwright
+# Features: node,playwright,typescript-lsp
 # Extensions:  (none)
 #
 # Reproduce this Dockerfile with:
@@ -92,12 +92,7 @@ RUN chmod 0755 /usr/local/bin/claude-exec
 COPY scripts/opencode-materialize.sh /usr/local/bin/opencode-materialize
 RUN chmod 0755 /usr/local/bin/opencode-materialize
 
-# --- integrations manifest (per-harness wiring; data-driven probes) ---
-# Generated at build time from the integrations registry filtered by
-# the harness being built. claude-exec.sh reads this file on every
-# shell entry to refresh MCP transport + env state.
 RUN mkdir -p /etc/vibrator
-COPY integrations.json /etc/vibrator/integrations.json
 RUN echo "2026-05-27-1558" > /etc/vibrator/build
 
 
@@ -194,6 +189,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
  && rm -rf /var/lib/apt/lists/*
 RUN npm install -g @playwright/mcp@0.0.78 \
  && npx --yes playwright install chromium --with-deps || true
+
+# --- feature: typescript-lsp (typescript-language-server (TS/JS LSP)) ---
+RUN npm install -g typescript-language-server@5.3.0 typescript@5.9.3 \
+ && typescript-language-server --version \
+ && tsc --version
 
 # --- user creation + USER switch -------------------------------------------
 # Build args supply the host's UID/GID so file permissions on bind-mounted
@@ -319,7 +319,7 @@ ENV DEEPSEEK_API_KEY=""
 # Variant metadata — readable from inside the container.
 ENV VIBRATOR_HARNESS="opencode"
 ENV VIBRATOR_PROFILE="frontend"
-ENV VIBRATOR_FEATURES_LIST="node,playwright"
+ENV VIBRATOR_FEATURES_LIST="node,playwright,typescript-lsp"
 ENV VIBRATOR_EXTENSIONS_LIST="(none)"
 ENV VIBRATOR_VERSION="test-1.0"
 ENV VIBRATOR_BUILD_ID="2026-05-27-1558"
@@ -333,7 +333,7 @@ LABEL vibrator.build_id="2026-05-27-1558"
 LABEL vibrator.harness="opencode"
 LABEL vibrator.profile="frontend"
 LABEL vibrator.shell="bash"
-LABEL vibrator.features="node,playwright"
+LABEL vibrator.features="node,playwright,typescript-lsp"
 LABEL vibrator.extensions="(none)"
 
 

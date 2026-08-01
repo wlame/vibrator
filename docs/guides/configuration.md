@@ -17,9 +17,6 @@ shell   = "zsh"
 with    = ["gh"]
 no      = ["aider"]
 extensions = ["context7", "ecc-developer"]
-
-[integrations]
-serena = "auto"
 ```
 
 | Section | Holds |
@@ -28,9 +25,7 @@ serena = "auto"
 | `with` / `no` | [feature](../reference/features.md) deltas on the profile |
 | `extensions` | selected [extension](extensions.md) IDs |
 | `[llm]` | [LLM provider](llm-providers.md) choice (provider-agnostic harnesses only) |
-| `[prereqs.*]` | minted credentials (e.g. claude-mem keys) |
 | `[env]` | host→container env forwarding |
-| `[integrations]` | per-integration [hosting modes](integrations.md#hosting-modes) |
 
 ## How it's found
 
@@ -56,8 +51,8 @@ saves. To try a combination once without persisting it, add `--no-save`.
 
 ## Security and gitignore
 
-`.vb` is written with mode `0600` because it may contain **plaintext credentials** (minted
-prereq keys, or a pasted LLM API key). When you first save a pin, Vibrator idempotently
+`.vb` is written with mode `0600` because it may contain a **plaintext credential** — a
+pasted LLM API key. When you first save a pin, Vibrator idempotently
 appends `.vb` to your `.gitignore` (only if one already exists — it won't create one).
 
 !!! warning "Keep `.vb` out of version control"
@@ -74,9 +69,8 @@ You can edit `.vb` directly — it's just TOML. Common edits:
 OPENAI_API_KEY = "$OPENAI_API_KEY"   # $NAME is resolved from the host at run time
 MY_FLAG        = "literal-value"     # literals pass through as-is
 
-# Pin an integration to host-only mode.
-[integrations]
-serena = "host"
+# Mount a host directory into the container.
+mounts = ["~/.cache/vibrator/claude-mem:~/.claude-mem"]
 ```
 
 After editing, the next `vibrate` picks the changes up. Note that build-affecting fields
@@ -87,7 +81,7 @@ image/container — `vibrate` will build the new one.
 ## Changing setup safely
 
 To re-pick harness/profile/extensions through the wizard while **preserving** your
-`[prereqs.*]` and `[env]`, use [`vibrate reconfigure`](../reference/commands/wizard.md#vibrate-reconfigure)
+`[env]`, `with`, and `no`, use [`vibrate reconfigure`](../reference/commands/wizard.md#vibrate-reconfigure)
 rather than editing by hand.
 
 ## Related pages

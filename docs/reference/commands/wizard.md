@@ -34,12 +34,11 @@ selections. Requires an existing `.vb` — it's a modification flow, not first-t
 
 What's **preserved** (carried through untouched):
 
-- `[prereqs.*]` — minted API keys, team/project IDs.
 - `[env]` — custom host→container env forwarding.
 - `with` / `no` — your per-workspace feature toggles.
 
 What the wizard **re-asks** (and overwrites): harness, profile, shell, extensions, LLM
-provider, integration hosting modes.
+provider.
 
 By default the old container — built for a spec that no longer matches — is removed, and a
 fresh one is built (`--rebuild` semantics).
@@ -79,7 +78,6 @@ deliberately blank to be re-asked):
 | **Shell** | shell unset | `bash`, `zsh`, `fish` |
 | **LLM provider** | LLM unset *and* harness supports it | `openai`, `anthropic`, `ollama`, `lmstudio`, `openai-compat` |
 | **Extensions** | always | multi-select from the harness's [catalogue](../../guides/extensions.md) |
-| **Serena hosting** | not pinned *and* harness is claude-code | `auto`, `host`, `local`, `off` |
 
 The extensions step pre-checks entries that are either marked default or
 [detected on your host](hostprobe.md). The LLM step branches into a cloud path (model +

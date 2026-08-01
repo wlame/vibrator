@@ -15,7 +15,6 @@ flowchart TD
     H & P & F & E --> V[Variant<br/><i>fingerprint</i>]
     V --> IMG[Image]
     IMG --> CT[Container]
-    CT --> INT[Integrations]
 ```
 
 ## Workspace
@@ -95,16 +94,6 @@ Profile is deliberately *not* part of the fingerprint — it's just a label for 
 bundle, so `--profile=full` and the implicit default resolve identically. See
 [Naming & labels](../reference/naming-and-labels.md).
 
-## Integration
-
-An **integration** connects the container to a **host-side service** — for example
-[Serena](../integrations/serena.md) (a code-aware MCP server) or
-[claude-mem](../integrations/claude-mem.md) (persistent agent memory). Integrations wire
-themselves into the container via a build-time manifest and an on-every-entry probe that
-picks the right transport (HTTP to the host server, or a container-local fallback). You
-control the policy per workspace with a [hosting mode](../guides/integrations.md#hosting-modes):
-`auto`, `host`, `local`, or `off`.
-
 ---
 
 ## How they fit together
@@ -118,7 +107,7 @@ When you run `vibrate`:
 3. That combination is the **variant**, hashed into a fingerprint that names the
    **image** and **container**.
 4. The image is built if missing; the container is run or re-entered.
-5. On entry, **integrations** and credentials are wired in.
+5. On entry, host config and credentials are merged in.
 
 The next two sections go deep on steps 3–5: [What happens on build](../lifecycle/build.md)
 and [What happens on start](../lifecycle/startup.md).

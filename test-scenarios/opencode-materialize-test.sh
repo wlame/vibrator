@@ -28,9 +28,9 @@ make_host() { # $1 = dir
 # --- Case 1: seeded merge — host settings + baked artifacts coexist ---------
 T=$(mktemp -d)
 export HOME="$T/home"; export XDG_CONFIG_HOME="$T/home/.config"
-export VIBRATOR_OPENCODE_BAKED="$T/baked"; export VIBRATOR_MANIFEST="$T/none.json"
+export VIBRATOR_OPENCODE_BAKED="$T/baked"
 export VIBRATOR_HARNESS=opencode
-mkdir -p "$XDG_CONFIG_HOME"; echo '[]' > "$VIBRATOR_MANIFEST"
+mkdir -p "$XDG_CONFIG_HOME"
 make_baked "$VIBRATOR_OPENCODE_BAKED"
 make_host "$XDG_CONFIG_HOME/opencode.host"
 sh "$MAT"
@@ -58,37 +58,19 @@ fi
 # --- Case 2: no host sidecar -> baked dir untouched --------------------------
 T2=$(mktemp -d)
 export HOME="$T2/home"; export XDG_CONFIG_HOME="$T2/home/.config"
-export VIBRATOR_OPENCODE_BAKED="$T2/baked"; export VIBRATOR_MANIFEST="$T2/none.json"
-mkdir -p "$XDG_CONFIG_HOME"; echo '[]' > "$VIBRATOR_MANIFEST"
+export VIBRATOR_OPENCODE_BAKED="$T2/baked"
+mkdir -p "$XDG_CONFIG_HOME"
 make_baked "$VIBRATOR_OPENCODE_BAKED"
 make_baked "$XDG_CONFIG_HOME/opencode"   # image state == snapshot
 before=$(cat "$XDG_CONFIG_HOME/opencode/config.json")
 sh "$MAT"
 check exact "$(cat "$XDG_CONFIG_HOME/opencode/config.json")" "$before" "unseeded: baked config untouched"
 
-# --- Case 3: manifest replay (synthetic entry), gated on seed ----------------
-T3=$(mktemp -d)
-export HOME="$T3/home"; export XDG_CONFIG_HOME="$T3/home/.config"
-export VIBRATOR_OPENCODE_BAKED="$T3/baked"; export VIBRATOR_MANIFEST="$T3/manifest.json"
-mkdir -p "$XDG_CONFIG_HOME"
-make_baked "$VIBRATOR_OPENCODE_BAKED"
-make_host "$XDG_CONFIG_HOME/opencode.host"
-printf '%s' '[{"harness":"opencode","mcp":{"name":"synth-int","http":{"url":"http://localhost:9090/mcp"}}}]' > "$VIBRATOR_MANIFEST"
-VIBRATOR_INTEGRATION_MODE_SYNTH_INT=auto sh "$MAT"
-check exact "$(jq -r '.mcp["synth-int"].url' "$XDG_CONFIG_HOME/opencode/config.json")" 'http://localhost:9090/mcp' "manifest auto mode adds remote MCP"
-VIBRATOR_INTEGRATION_MODE_SYNTH_INT=off sh "$MAT"
-check exact "$(jq -r '.mcp | has("synth-int")' "$XDG_CONFIG_HOME/opencode/config.json")" 'false' "manifest off mode removes MCP"
-# Unseeded: same manifest, no sidecar -> config must not gain the entry.
-rm -rf "$XDG_CONFIG_HOME/opencode.host"
-make_baked "$XDG_CONFIG_HOME/opencode"
-VIBRATOR_INTEGRATION_MODE_SYNTH_INT=auto sh "$MAT"
-check exact "$(jq -r '.mcp | has("synth-int")' "$XDG_CONFIG_HOME/opencode/config.json")" 'false' "manifest replay is gated on the seed"
-
 # --- Case 4: idempotency — two runs, identical tree --------------------------
 T4=$(mktemp -d)
 export HOME="$T4/home"; export XDG_CONFIG_HOME="$T4/home/.config"
-export VIBRATOR_OPENCODE_BAKED="$T4/baked"; export VIBRATOR_MANIFEST="$T4/none.json"
-mkdir -p "$XDG_CONFIG_HOME"; echo '[]' > "$VIBRATOR_MANIFEST"
+export VIBRATOR_OPENCODE_BAKED="$T4/baked"
+mkdir -p "$XDG_CONFIG_HOME"
 make_baked "$VIBRATOR_OPENCODE_BAKED"
 make_host "$XDG_CONFIG_HOME/opencode.host"
 tree_sum() { (cd "$XDG_CONFIG_HOME/opencode" && find . -type f | LC_ALL=C sort | while IFS= read -r f; do cat "$f"; done | cksum); }

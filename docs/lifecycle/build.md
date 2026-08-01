@@ -26,11 +26,10 @@ extracted from templates embedded in the binary:
 │   ├── bashrc
 │   ├── zshrc
 │   └── config.fish
-├── scripts/
-│   ├── entrypoint.sh
-│   ├── claude-exec.sh
-│   └── welcome.sh
-└── integrations.json     # per-harness MCP wiring (generated at build time)
+└── scripts/
+    ├── entrypoint.sh
+    ├── claude-exec.sh
+    └── welcome.sh
 ```
 
 !!! note "Why a dedicated context"
@@ -77,13 +76,12 @@ header comment recording the harness, profile, shell, features, extensions, and 
    later `useradd -m` copies them into the user's home automatically.
 3. **Vibrator scripts** — `welcome.sh` into `/opt/vibrator/`, `entrypoint.sh` into
    `/opt/vibrator/`, and the `claude-exec` wrapper into `/usr/local/bin/`.
-4. **[Integrations](../guides/integrations.md) manifest** copied to `/etc/vibrator/integrations.json`.
-5. **Build sentinel** — `echo "<build-id>" > /etc/vibrator/build`, so you can identify the
+4. **Build sentinel** — `echo "<build-id>" > /etc/vibrator/build`, so you can identify the
    image an old container came from (`cat /etc/vibrator/build`).
-6. **Locale + PATH env** — `LANG/LC_ALL=en_US.UTF-8`, `COLORTERM=truecolor`, and uv
+5. **Locale + PATH env** — `LANG/LC_ALL=en_US.UTF-8`, `COLORTERM=truecolor`, and uv
    install-dir hints (`UV_TOOL_BIN_DIR=/usr/local/bin`,
    `UV_PYTHON_INSTALL_DIR=/opt/uv-python`).
-7. **ripgrep** (multi-arch binary release) and **fd** + **fzf** (apt).
+6. **ripgrep** (multi-arch binary release) and **fd** + **fzf** (apt).
 
 ### Stage 2 — `features`
 
@@ -174,7 +172,7 @@ default command:
 4. **`ENTRYPOINT ["/opt/vibrator/entrypoint.sh"]`** — runs the host-config merge on every
    container start (see [What happens on start](startup.md)).
 5. **`CMD ["/usr/local/bin/claude-exec", "/bin/<shell>"]`** — the default command, wrapped
-   so the per-session integration probes fire even if someone runs the image directly with
+   so the per-session wiring is applied even if someone runs the image directly with
    plain `docker run`.
 
 ## Build invocation

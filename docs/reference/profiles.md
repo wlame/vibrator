@@ -17,19 +17,20 @@ The four profiles, smallest to largest:
 
 ## `backend`
 
-> Backend dev — adds Python, Go, GitHub CLI, Postgres client, ralphex. No browser, no audit
-> toolkit.
+> Backend dev — adds Python, Go, GitHub CLI, Postgres client, ralphex, and the Go +
+> Python language servers. No browser, no audit toolkit.
 
-- **Features:** `python`, `go`, `gh`, `postgres-client`, `ralphex`
-- **Approx. size:** ~600 MB
+- **Features:** `python`, `go`, `gh`, `postgres-client`, `ralphex`, `gopls-lsp`,
+  `pyright-lsp`
+- **Approx. size:** ~790 MB
 
 ## `frontend`
 
-> Frontend dev — adds Node.js + Bun + Playwright (Chromium). No Python, no Go, no audit
-> toolkit.
+> Frontend dev — adds Node.js + Bun + Playwright (Chromium) and the TypeScript language
+> server. No Python, no Go, no audit toolkit.
 
-- **Features:** `node`, `playwright`, `gh`, `ralphex`
-- **Approx. size:** ~1 GB
+- **Features:** `node`, `playwright`, `gh`, `ralphex`, `typescript-lsp`
+- **Approx. size:** ~1.1 GB
 
 ## `full` *(default)*
 
@@ -37,8 +38,8 @@ The four profiles, smallest to largest:
 > the wizard is skipped.
 
 - **Features:** `python`, `go`, `node`, `playwright`, `gh`, `postgres-client`,
-  `audit-toolkit`, `codex-cli`, `ralphex`
-- **Approx. size:** ~2 GB
+  `gopls-lsp`, `pyright-lsp`, `typescript-lsp`, `audit-toolkit`, `codex-cli`, `ralphex`
+- **Approx. size:** ~2.3 GB
 
 ## Notes
 

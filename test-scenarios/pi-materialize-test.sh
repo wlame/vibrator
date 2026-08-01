@@ -30,10 +30,8 @@ make_host() { # $1 = tree root
 setup_world() { # $1 = temp root; container ~/.pi = baked image state + rw-mount stand-ins
     export HOME="$1/home"
     export VIBRATOR_PI_BAKED="$1/baked"
-    export VIBRATOR_MANIFEST="$1/none.json"
     export VIBRATOR_HARNESS=pi
     mkdir -p "$HOME"
-    echo '[]' > "$VIBRATOR_MANIFEST"
     make_baked "$VIBRATOR_PI_BAKED"
     make_baked "$HOME/.pi"
     echo 'container-fd' > "$HOME/.pi/agent/bin/fd"
@@ -76,19 +74,6 @@ T3=$(mktemp -d); setup_world "$T3"
 before=$(cat "$HOME/.pi/agent/mcp.json")
 sh "$MAT"
 check exact "$(cat "$HOME/.pi/agent/mcp.json")" "$before" "unseeded: baked mcp.json untouched"
-
-# --- Case 4: manifest replay (synthetic), gated on seed ----------------------
-T4=$(mktemp -d); setup_world "$T4"
-make_host "$HOME/.pi.host"
-export VIBRATOR_MANIFEST="$T4/manifest.json"
-printf '%s' '[{"harness":"pi","mcp":{"name":"synth-int","http":{"url":"http://localhost:9090/mcp"}}}]' > "$VIBRATOR_MANIFEST"
-VIBRATOR_INTEGRATION_MODE_SYNTH_INT=auto sh "$MAT"
-check exact "$(jq -r '.mcpServers["synth-int"].url' "$HOME/.pi/agent/mcp.json")" 'http://localhost:9090/mcp' "manifest auto mode adds MCP"
-VIBRATOR_INTEGRATION_MODE_SYNTH_INT=off sh "$MAT"
-check exact "$(jq -r '.mcpServers | has("synth-int")' "$HOME/.pi/agent/mcp.json")" 'false' "manifest off mode removes MCP"
-rm -rf "$HOME/.pi.host"
-VIBRATOR_INTEGRATION_MODE_SYNTH_INT=auto sh "$MAT"
-check exact "$(jq -r '.mcpServers | has("synth-int")' "$HOME/.pi/agent/mcp.json")" 'false' "manifest replay is gated on the seed"
 
 # --- Case 5: idempotency — two runs, identical tree ---------------------------
 T5=$(mktemp -d); setup_world "$T5"

@@ -41,12 +41,6 @@ exhaustive tables, see the [Reference](../reference/index.md) section instead.
 
     Cloud and local model providers for provider-agnostic harnesses.
 
--   :material-lan-connect:{ .lg .middle } **[Integrations](integrations.md)**
-
-    ---
-
-    Host-side services, hosting modes, and automatic transport switching.
-
 -   :material-key-variant:{ .lg .middle } **[Authentication](authentication.md)**
 
     ---

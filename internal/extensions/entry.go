@@ -249,10 +249,6 @@ type Entry struct {
 	// Deps lists features + other extension entries this one needs.
 	Deps Deps `yaml:"deps,omitempty"`
 
-	// Prereq is the ID of a prereq from internal/prereq (Phase 4) that must
-	// be satisfied before launch. Empty = no prereq.
-	Prereq string `yaml:"prereq,omitempty"`
-
 	// Install is the shell snippet that installs the entry into the image at
 	// Docker build time. Run by the Dockerfile generator (Phase 3) as a
 	// single RUN step. May be multi-line; use YAML block scalars.

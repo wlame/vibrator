@@ -1,13 +1,10 @@
 package dockerfile
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/wlame/vibrator/internal/integration"
 )
 
 func TestPrepareBuildContext_CreatesAndCleansTempDir(t *testing.T) {
@@ -100,11 +97,11 @@ func TestEntrypointScript_LogFunctionsAlwaysReturnZero(t *testing.T) {
 	}
 }
 
-// claude-exec.sh is the consumer of /etc/vibrator/integrations.json.
-// The manifest format is defined in internal/integration/manifest.go;
-// this test pins the load-bearing JSON keys that the data-driven loop
-// reads. A rename here is a coordinated change with manifest.go.
-func TestClaudeExecScript_ManifestDrivenLoop(t *testing.T) {
+// claude-exec.sh wraps every `docker run` CMD and every `docker exec`
+// re-entry. Its whole reason to exist is the work that must refresh on a
+// re-entry — which does NOT run the entrypoint — so this pins the pieces
+// that would silently stop happening if the wrapper were trimmed too far.
+func TestClaudeExecScript_RefreshesPerSessionState(t *testing.T) {
 	dir, cleanup, err := PrepareBuildContext()
 	if err != nil {
 		t.Fatalf("PrepareBuildContext: %v", err)
@@ -118,67 +115,14 @@ func TestClaudeExecScript_ManifestDrivenLoop(t *testing.T) {
 	s := string(body)
 
 	cases := []struct{ name, needle string }{
-		{"manifest path", "/etc/vibrator/integrations.json"},
-		{"harness filter env", "VIBRATOR_HARNESS"},
-		{"harness wildcard filter", `.harness == "*"`},
-		{"mcp.name field", ".mcp.name"},
-		{"mcp.http.url field", ".mcp.http.url"},
-		{"mcp.stdio field", ".mcp.stdio"},
-		{"env wiring iteration", ".env"},
-		{"http probe helper", "_vb_probe_http"},
-		{"http write helper", "_vb_write_mcp_http"},
-		{"stdio write helper", "_vb_write_mcp_stdio"},
+		{"workspace trust auto-accept", "hasTrustDialogAccepted"},
+		{"workspace path env", "WORKSPACE_PATH"},
+		{"cd into the workspace on re-entry", `cd "$WORKSPACE_PATH"`},
+		{"execs the user's command", `exec "$@"`},
 	}
 	for _, c := range cases {
 		if !strings.Contains(s, c.needle) {
 			t.Errorf("%s: claude-exec.sh missing %q", c.name, c.needle)
-		}
-	}
-}
-
-// Regression for Sprint 5 entrypoint additions (C9, C10, C11). Each is
-// load-bearing for a specific UX outcome:
-//
-//   - C9 chmod: host-mounted plugin hooks lose +x and fail silently;
-//     `find ... -exec chmod +x` is the self-healing fix.
-//   - C10 baked-plugins re-enable: a wholesale copy from host
-//     settings.json wipes the image's baked plugins; we re-add them.
-//   - C11 workspace parent mkdir: docker creates parents but as root —
-//     pre-creating makes them user-writable so `cd ..; git clone` works.
-//
-// Loose grep matches so refactors don't have to update the test.
-func TestEntrypointScript_HasSprint5Additions(t *testing.T) {
-	dir, cleanup, err := PrepareBuildContext()
-	if err != nil {
-		t.Fatalf("PrepareBuildContext: %v", err)
-	}
-	defer cleanup()
-
-	body, err := os.ReadFile(filepath.Join(dir, "scripts", "entrypoint.sh"))
-	if err != nil {
-		t.Fatalf("read entrypoint.sh: %v", err)
-	}
-	s := string(body)
-
-	cases := []struct {
-		name, needle string
-	}{
-		{"C5 GPG socket symlink", "/gpg-agent-extra"},
-		{"C5 gpgconf agent-socket query", "agent-socket"},
-		{"C7 MCP pruning helper", "_vb_feature_on"},
-		{"C7 MCP pruning del", "del(.mcpServers["},
-		{"C8 claude-mem env gate", "CLAUDE_MEM_RUNTIME"},
-		{"C8 claude-mem healthz probe", "/healthz"},
-		{"C8 claude-mem auth probe", "/v1/events"},
-		{"C9 plugin re-perm", "chmod +x"},
-		{"C9 plugin re-perm path", ".claude/plugins"},
-		{"C10 baked plugins", "installed_plugins.json"},
-		{"C10 enabledPlugins merge", "enabledPlugins"},
-		{"C11 workspace parent mkdir", "WORKSPACE_PARENT"},
-	}
-	for _, c := range cases {
-		if !strings.Contains(s, c.needle) {
-			t.Errorf("%s: entrypoint.sh missing %q", c.name, c.needle)
 		}
 	}
 }
@@ -212,51 +156,6 @@ func TestPrepareBuildContext_ExtractsExpectedTemplateFiles(t *testing.T) {
 		if info.Size() == 0 {
 			t.Errorf("%s is empty — embed wiring broken?", rel)
 		}
-	}
-}
-
-func TestPrepareBuildContext_WritesPlaceholderManifest(t *testing.T) {
-	// PrepareBuildContext must always write integrations.json so the
-	// Dockerfile's unconditional COPY of that file doesn't break a
-	// build that forgot to call WriteIntegrationsManifest.
-	dir, cleanup, err := PrepareBuildContext()
-	if err != nil {
-		t.Fatalf("PrepareBuildContext: %v", err)
-	}
-	defer cleanup()
-
-	body, err := os.ReadFile(filepath.Join(dir, IntegrationsManifestFilename))
-	if err != nil {
-		t.Fatalf("read manifest: %v", err)
-	}
-	got := strings.TrimSpace(string(body))
-	if got != "[]" {
-		t.Errorf("placeholder manifest = %q, want %q", got, "[]")
-	}
-}
-
-func TestWriteIntegrationsManifest_ProducesValidJSON(t *testing.T) {
-	// Smoke-test: after calling the writer, the file in the build
-	// context must parse as a JSON array of ManifestEntry. The
-	// registry's actual contents don't matter — what we're proving
-	// is that the file-system plumbing is wired up correctly.
-	dir, cleanup, err := PrepareBuildContext()
-	if err != nil {
-		t.Fatalf("PrepareBuildContext: %v", err)
-	}
-	defer cleanup()
-
-	if err := WriteIntegrationsManifest(dir, "claude-code"); err != nil {
-		t.Fatalf("WriteIntegrationsManifest: %v", err)
-	}
-
-	body, err := os.ReadFile(filepath.Join(dir, IntegrationsManifestFilename))
-	if err != nil {
-		t.Fatalf("read manifest: %v", err)
-	}
-	var entries []integration.ManifestEntry
-	if err := json.Unmarshal(body, &entries); err != nil {
-		t.Fatalf("manifest is not valid JSON array: %v\ncontent: %s", err, body)
 	}
 }
 

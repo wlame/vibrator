@@ -24,7 +24,6 @@ Steps you've already answered via flags or an existing `.vb` are skipped automat
 | **Shell** | `bash`, `zsh`, `fish` | `zsh` |
 | **LLM provider** | shown only for provider-agnostic harnesses (Codex, Kimi Code, OpenCode, Pi) | — |
 | **Extensions** | multi-select from the harness's [catalogue](../guides/extensions.md) | per-entry defaults |
-| **Serena hosting** | `auto`, `host`, `local`, `off` (Claude Code) | `auto` |
 
 When you finish, the wizard prints a summary and the **equivalent command** — the exact
 flags that reproduce your choices without the wizard next time. Copy it into a script if

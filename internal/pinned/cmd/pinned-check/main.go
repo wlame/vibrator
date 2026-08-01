@@ -26,10 +26,11 @@ import (
 type sourceKind string
 
 const (
-	kindGitHub sourceKind = "github" // GitHub Releases API
-	kindNPM    sourceKind = "npm"    // npm registry
-	kindPyPI   sourceKind = "pypi"   // PyPI JSON API
-	kindClaude sourceKind = "claude" // downloads.claude.ai "stable" pointer
+	kindGitHub  sourceKind = "github"  // GitHub Releases API
+	kindNPM     sourceKind = "npm"     // npm registry
+	kindPyPI    sourceKind = "pypi"    // PyPI JSON API
+	kindClaude  sourceKind = "claude"  // downloads.claude.ai "stable" pointer
+	kindGoProxy sourceKind = "goproxy" // proxy.golang.org module @latest
 )
 
 // source describes how to look up one dependency's latest upstream
@@ -52,20 +53,26 @@ var sources = map[string]source{
 	"@moonshot-ai/kimi-code":          {kind: kindNPM, repo: "@moonshot-ai/kimi-code"},
 	"@earendil-works/pi-coding-agent": {kind: kindNPM, repo: "@earendil-works/pi-coding-agent"},
 	"@playwright/mcp":                 {kind: kindNPM, repo: "@playwright/mcp"},
-	"semgrep":                         {kind: kindPyPI, repo: "semgrep"},
-	"bandit":                          {kind: kindPyPI, repo: "bandit"},
-	"pip-audit":                       {kind: kindPyPI, repo: "pip-audit"},
-	"detect-secrets":                  {kind: kindPyPI, repo: "detect-secrets"},
-	"checkov":                         {kind: kindPyPI, repo: "checkov"},
-	"aider-chat":                      {kind: kindPyPI, repo: "aider-chat"},
-	"syft":                            {kind: kindGitHub, repo: "anchore/syft"},
-	"grype":                           {kind: kindGitHub, repo: "anchore/grype"},
-	"gitleaks":                        {kind: kindGitHub, repo: "gitleaks/gitleaks"},
-	"osv-scanner":                     {kind: kindGitHub, repo: "google/osv-scanner"},
-	"trufflehog":                      {kind: kindGitHub, repo: "trufflesecurity/trufflehog"},
-	"trivy":                           {kind: kindGitHub, repo: "aquasecurity/trivy"},
-	"ralphex":                         {kind: kindGitHub, repo: "umputun/ralphex"},
-	"opencode":                        {kind: kindGitHub, repo: "anomalyco/opencode"},
+	"typescript-language-server":      {kind: kindNPM, repo: "typescript-language-server"},
+	// Pinned to the 5.x line on purpose — see the comment on this entry in
+	// deps.go. Expect a permanent "-> 7.x available" line here.
+	"typescript":               {kind: kindNPM, repo: "typescript"},
+	"semgrep":                  {kind: kindPyPI, repo: "semgrep"},
+	"bandit":                   {kind: kindPyPI, repo: "bandit"},
+	"pip-audit":                {kind: kindPyPI, repo: "pip-audit"},
+	"detect-secrets":           {kind: kindPyPI, repo: "detect-secrets"},
+	"checkov":                  {kind: kindPyPI, repo: "checkov"},
+	"aider-chat":               {kind: kindPyPI, repo: "aider-chat"},
+	"basedpyright":             {kind: kindPyPI, repo: "basedpyright"},
+	"golang.org/x/tools/gopls": {kind: kindGoProxy, repo: "golang.org/x/tools/gopls"},
+	"syft":                     {kind: kindGitHub, repo: "anchore/syft"},
+	"grype":                    {kind: kindGitHub, repo: "anchore/grype"},
+	"gitleaks":                 {kind: kindGitHub, repo: "gitleaks/gitleaks"},
+	"osv-scanner":              {kind: kindGitHub, repo: "google/osv-scanner"},
+	"trufflehog":               {kind: kindGitHub, repo: "trufflesecurity/trufflehog"},
+	"trivy":                    {kind: kindGitHub, repo: "aquasecurity/trivy"},
+	"ralphex":                  {kind: kindGitHub, repo: "umputun/ralphex"},
+	"opencode":                 {kind: kindGitHub, repo: "anomalyco/opencode"},
 }
 
 // Base URLs as package vars (not consts) so tests can redirect them at an
@@ -75,6 +82,7 @@ var (
 	npmRegistryBase = "https://registry.npmjs.org"
 	pypiBase        = "https://pypi.org/pypi"
 	claudeStableURL = "https://downloads.claude.ai/claude-code-releases/stable"
+	goProxyBase     = "https://proxy.golang.org"
 )
 
 var httpClient = &http.Client{Timeout: 10 * time.Second}
@@ -140,6 +148,8 @@ func (s source) latest() (string, error) {
 		return latestPyPI(s.repo)
 	case kindClaude:
 		return latestClaudeCode()
+	case kindGoProxy:
+		return latestGoProxy(s.repo)
 	default:
 		return "", fmt.Errorf("unknown source kind %q", s.kind)
 	}
@@ -193,6 +203,42 @@ func latestPyPI(pkg string) (string, error) {
 		return "", fmt.Errorf("pypi: %s: empty version in response", pkg)
 	}
 	return body.Info.Version, nil
+}
+
+// latestGoProxy reads the Version field of the Go module proxy's @latest
+// endpoint. The module path is lowercased-escaped per the proxy protocol:
+// each uppercase letter becomes "!" + its lowercase form. gopls' path has
+// no uppercase today, but honoring the encoding keeps the helper correct
+// for any module added later.
+func latestGoProxy(module string) (string, error) {
+	var body struct {
+		Version string `json:"Version"`
+	}
+	url := fmt.Sprintf("%s/%s/@latest", goProxyBase, goProxyEscape(module))
+	if err := getJSON(url, &body); err != nil {
+		return "", err
+	}
+	if body.Version == "" {
+		return "", fmt.Errorf("goproxy: %s: empty Version in response", module)
+	}
+	return body.Version, nil
+}
+
+// goProxyEscape applies the module-proxy case encoding: an uppercase
+// letter is replaced by "!" followed by its lowercase form, so that module
+// paths differing only in case can't collide on case-insensitive
+// filesystems.
+func goProxyEscape(module string) string {
+	var b strings.Builder
+	for _, r := range module {
+		if r >= 'A' && r <= 'Z' {
+			b.WriteByte('!')
+			b.WriteRune(r + ('a' - 'A'))
+			continue
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
 }
 
 // latestClaudeCode reads the plain-text version pointer that

@@ -19,6 +19,9 @@ dependents).
 | `playwright` | Playwright + Chromium | `node` | 500 MB | Chromium system libs + Chromium browser + Playwright MCP. |
 | `postgres-client` | Postgres client | — | 30 MB | `psql`, `pg_dump`, `pg_restore`. |
 | `gh` | GitHub CLI | — | 20 MB | `gh` from the official apt repo. |
+| `gopls-lsp` | gopls (Go LSP) | `go` | 70 MB | `gopls` via `go install`, into `/usr/local/bin`. |
+| `pyright-lsp` | basedpyright (Python LSP) | `python` | 120 MB | `basedpyright` + `basedpyright-langserver`. Bundles its own Node, so no `node` feature needed. |
+| `typescript-lsp` | typescript-language-server (TS/JS LSP) | `node` | 80 MB | `typescript-language-server` plus the `typescript` package whose `tsserver` it drives. |
 | `audit-toolkit` | Production audit toolkit | `python` | 400 MB | trivy, syft, grype, semgrep, gitleaks, trufflehog, osv-scanner, checkov, dockle, scc, lizard. |
 | `codex-cli` | OpenAI Codex CLI | `node` | 30 MB | `@openai/codex` (used for cross-model code review). |
 | `ralphex` | ralphex | — | 20 MB | Autonomous coding loop — runs plans task-by-task in fresh sessions. |
@@ -31,7 +34,7 @@ dependents).
 ## Dependency behavior
 
 - Selecting a feature **auto-enables** its transitive dependencies (e.g. `playwright` pulls
-  in `node`; `audit-toolkit` pulls in `python`).
+  in `node`; `audit-toolkit` pulls in `python`; `gopls-lsp` pulls in `go`).
 - A feature also gets pulled in when a [harness](../guides/harnesses.md) requires it (Codex
   and Pi require `node`) or when a selected [extension](../guides/extensions.md) declares it
   in `deps.features`.

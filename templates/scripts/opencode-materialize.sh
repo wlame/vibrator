@@ -13,10 +13,6 @@
 #      entries and theme keys survive unless the host names the same key.
 #      Keep jq's -c (compact) output: the verification gate matches
 #      compact substrings against the merged files.
-#   3. Replay manifest: apply integration-manifest opencode entries (off
-#      removes, other modes with an http url add). Gated on the seed so an
-#      unseeded baked config is never mutated. No opencode integration
-#      wiring ships today -> no-op.
 #
 # Restart semantics: the merge base is always the snapshot, never a prior
 # merge result, so container restarts are idempotent; in-container edits
@@ -24,9 +20,7 @@
 # when a host sidecar exists (same behavior as the codex/claude seeds).
 #
 # Env: XDG_CONFIG_HOME (config root; default ~/.config),
-# VIBRATOR_OPENCODE_BAKED (snapshot dir; default ~/.vibrator-opencode-baked),
-# VIBRATOR_MANIFEST (integration manifest; default
-# /etc/vibrator/integrations.json).
+# VIBRATOR_OPENCODE_BAKED (snapshot dir; default ~/.vibrator-opencode-baked).
 #
 # POSIX sh, no `set -e` — a materialization failure must never abort
 # container startup (see entrypoint.sh's `log` rationale for the same rule).
@@ -39,7 +33,6 @@ command -v jq >/dev/null 2>&1 || exit 0
 CONF_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
 HOST_DIR="$CONF_DIR.host"
 BAKED="${VIBRATOR_OPENCODE_BAKED:-$HOME/.vibrator-opencode-baked}"
-MANIFEST="${VIBRATOR_MANIFEST:-/etc/vibrator/integrations.json}"
 
 _vb_log() { [ -n "${VIBRATOR_VERBOSE:-}" ] && printf '[vibrator] %s\n' "$*" >&2; return 0; }
 
@@ -74,38 +67,6 @@ _vb_merge_json() {
 if [ "$seeded" = true ]; then
     _vb_merge_json config.json
     _vb_merge_json tui.json
-fi
-
-# --- 3. Replay integration manifest (opencode/* entries; no-op today) --------
-# Gated on the seed: an unseeded baked config is never mutated, so an `off`
-# entry can never delete a baked MCP from a fresh-host image (the flaw the
-# codex materializer still carries as a deferred fix).
-if [ "$seeded" = true ] && [ -f "$MANIFEST" ]; then
-    HARNESS_ID="${VIBRATOR_HARNESS:-opencode}"
-    CFG="$CONF_DIR/config.json"
-    [ -f "$CFG" ] || printf '{}' > "$CFG"
-    jq -c --arg h "$HARNESS_ID" '.[]? | select(.harness == $h or .harness == "*")' "$MANIFEST" 2>/dev/null | while IFS= read -r entry; do
-        name=$(printf '%s' "$entry" | jq -r '.mcp.name // empty')
-        [ -z "$name" ] && continue
-        var="VIBRATOR_INTEGRATION_MODE_$(printf '%s' "$name" | tr 'a-z-' 'A-Z_')"
-        eval "mode=\${$var:-auto}"
-        http_url=$(printf '%s' "$entry" | jq -r '.mcp.http.url // empty')
-        case "$mode" in
-            off)
-                jq --arg n "$name" 'del(.mcp[$n])' "$CFG" > "$CFG.tmp" 2>/dev/null \
-                    && mv "$CFG.tmp" "$CFG" || rm -f "$CFG.tmp"
-                _vb_log "opencode: manifest removed MCP $name"
-                ;;
-            *)
-                [ -n "$http_url" ] || continue
-                jq --arg n "$name" --arg u "$http_url" \
-                    '.mcp[$n] = {"type":"remote","url":$u,"enabled":true}' \
-                    "$CFG" > "$CFG.tmp" 2>/dev/null \
-                    && mv "$CFG.tmp" "$CFG" || rm -f "$CFG.tmp"
-                _vb_log "opencode: manifest registered MCP $name"
-                ;;
-        esac
-    done
 fi
 
 exit 0

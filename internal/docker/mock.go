@@ -63,9 +63,8 @@ type Mock struct {
 
 	// RunHandler, if non-nil, is called by Run() before returning RunErr.
 	// It has full access to the RunSpec — including Stdin/Stdout — so tests
-	// can simulate processes that consume input and produce output (e.g.,
-	// the claude-mem psql one-shot). Errors returned by the handler
-	// supersede RunErr.
+	// can simulate processes that consume input and produce output.
+	// Errors returned by the handler supersede RunErr.
 	RunHandler func(ctx context.Context, spec RunSpec) error
 
 	// ExecHandler, if non-nil, is called by Exec() before returning ExecErr.

@@ -19,6 +19,7 @@ declarative `.vb` file that pins your setup, and a wizard that fills the gaps.
 - **Runtime auto-detection** — Docker Desktop, OrbStack, Colima, Rancher Desktop, Podman, or native Docker.
 - **Profiles & features** — `minimal` / `backend` / `frontend` / `full`, fine-tuned with `--with` / `--no`.
 - **Curated extensions** — MCP servers, skills, and agents (Serena, Context7, Playwright, claude-mem, the ECC bundle) added with `--extensions`.
+- **Language servers on `PATH`** — gopls, basedpyright, and typescript-language-server, baked into the profiles that need them.
 - **Cloud or local LLMs** — Anthropic, OpenAI, any OpenAI-compatible endpoint, or a local Ollama / LM Studio model.
 - **The container is the boundary** — the agent runs with permission prompts bypassed and passwordless root inside, and your workspace is mounted read-write at its real path. That is the design; `--no-yolo` restores prompts, and `--dind` removes the boundary entirely.
 

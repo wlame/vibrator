@@ -78,12 +78,34 @@ var deps = []Dep{
 	{Name: "@earendil-works/pi-coding-agent", Version: "0.80.6", Kind: KindNPM},
 	{Name: "@playwright/mcp", Version: "0.0.78", Kind: KindNPM},
 
+	// typescript-lsp feature. typescript-language-server spawns tsserver
+	// out of a resolved `typescript` package, so both are installed.
+	{Name: "typescript-language-server", Version: "5.3.0", Kind: KindNPM},
+	// DELIBERATELY on the 5.x line, not npm's `latest` (7.x). TypeScript 7
+	// is the Go-native compiler port; typescript-language-server 5.3.0
+	// predates it and drives the classic tsserver. `just pinned-check` will
+	// therefore always report this entry as stale — that is expected. Only
+	// bump past 5.x together with a language-server release that documents
+	// TS 7 support.
+	{Name: "typescript", Version: "5.9.3", Kind: KindNPM},
+
 	{Name: "semgrep", Version: "1.171.0", Kind: KindPyPI},
 	{Name: "bandit", Version: "1.9.4", Kind: KindPyPI},
 	{Name: "pip-audit", Version: "2.10.1", Kind: KindPyPI},
 	{Name: "detect-secrets", Version: "1.5.0", Kind: KindPyPI},
 	{Name: "checkov", Version: "3.3.8", Kind: KindPyPI},
 	{Name: "aider-chat", Version: "0.86.2", Kind: KindPyPI},
+
+	// pyright-lsp feature. basedpyright rather than upstream pyright: both
+	// are TypeScript programs needing a Node runtime, but basedpyright's
+	// wheel depends on nodejs-wheel-binaries and so ships its own. That
+	// keeps a Python language server installable in the `backend` profile
+	// without dragging the whole `node` feature (~150 MB) into it.
+	{Name: "basedpyright", Version: "1.39.9", Kind: KindPyPI},
+
+	// gopls-lsp feature. KindGo: `go install` verifies the module against
+	// sum.golang.org, so no checksum is carried here.
+	{Name: "golang.org/x/tools/gopls", Version: "v0.23.0", Kind: KindGo},
 
 	// audit-toolkit feature (internal/feature.go): these five were the
 	// SEC-01/SEC-02 gap the rest of this table's dependencies didn't

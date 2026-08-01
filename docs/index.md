@@ -53,13 +53,13 @@ every subsequent `vibrate` in that workspace reuses the container and jumps in i
     A per-harness [extensions catalogue](guides/extensions.md) of MCP servers, skills,
     agents, and bundles like [ECC](guides/ecc.md) — installed at build time.
 
--   :material-lan-connect:{ .lg .middle } **Host integrations**
+-   :material-language-python:{ .lg .middle } **Language servers included**
 
     ---
 
-    [Serena](integrations/serena.md) and [claude-mem](integrations/claude-mem.md)
-    [integrations](guides/integrations.md) wire host-side services into the container with
-    automatic transport fallback — no manual Docker networking.
+    gopls, basedpyright, and typescript-language-server are baked into the
+    profiles that need them and land on `PATH`, so an agent's LSP tooling
+    works without extra setup.
 
 -   :material-key-variant:{ .lg .middle } **Credentials, not secrets**
 
@@ -123,7 +123,7 @@ See [What happens on build](lifecycle/build.md) and
 
     ---
 
-    Workspace, variant, harness, profile, feature, extension, integration — the vocabulary.
+    Workspace, variant, harness, profile, feature, extension — the vocabulary.
 
 -   :material-help-circle-outline:{ .lg .middle } **[FAQ](faq.md)**
 

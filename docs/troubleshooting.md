@@ -59,55 +59,6 @@ vibrate runtime detect --colima-profile=work   # if you use a non-default Colima
     Mounting the Docker socket into a container lets the agent control the host daemon —
     effectively root on the host. Only use `--dind` for trusted workspaces.
 
-## Serena host server unreachable
-
-**What you see.** With `[integrations] serena = "host"` in [`.vb`](guides/configuration.md), a pre-launch check
-**warns** that the Serena server is unreachable. In `auto` mode you instead notice a brief
-delay each session (a `uvx` cold-start).
-
-**Why it happens.** In `host` mode Vibrator expects a persistent host server bound on
-`0.0.0.0:8765`; if it isn't bound there, the [pre-launch check](integrations/serena.md#pre-launch-check)
-warns and — because there's no fallback in `host` mode — Serena is simply absent. In `auto`
-mode there's no host server to reach, so `claude-exec` spawns Serena locally via `uvx`,
-paying a cold-start on each new session.
-
-**Fix.** Start the host server and make sure it binds the right interface:
-
-```bash
-vibrate integrations serena       # start the host server (process or docker runtime)
-```
-
-If you run it yourself, bind `0.0.0.0` (not `127.0.0.1`) on port `8765`:
-
-```bash
-uvx --from git+https://github.com/oraios/serena \
-    serena start-mcp-server --transport=streamable-http \
-    --host=0.0.0.0 --port=8765
-```
-
-Override the port with `SERENA_PORT` on the host before starting both the server and
-Vibrator. A failing check **never blocks** the launch — see [Serena](integrations/serena.md).
-
-## claude-mem token rejected
-
-**What you see.** On launch, the claude-mem entrypoint auth-probe fails. A `401`/`403`
-means the token was rejected; a `400`/`422` means the server is fine but the token is bad.
-A *connection refused* means the server isn't running (and is skipped silently).
-
-**Why it happens.** Only a bearer token crosses into the container — the Postgres DSN stays
-host-only. If that token is stale or wrong, the probe rejects it. If the server isn't up at
-all, there's nothing to probe.
-
-**Fix.** Re-mint the token:
-
-```bash
-vibrate prereqs bootstrap claude-mem-server-beta --force
-```
-
-For *connection refused*, start the claude-mem server first (it's skipped silently when
-down, so the agent still launches). If your DSN uses `localhost`, note it's auto-rewritten
-to `host.docker.internal` for you. See [claude-mem](integrations/claude-mem.md).
-
 ## A hook references a tool that isn't installed
 
 **What you see.** A hook in your `~/.claude/settings.json` shells out to a tool — `node`,
@@ -126,7 +77,42 @@ vibrate --with=node --rebuild
 ```
 
 To keep a hook intentionally tool-less, acknowledge it under `[hooks] acknowledged_missing`
-in `.vb`. See [Missing-tool hooks](lifecycle/startup.md#missing-tool-hooks).
+in `.vb`. See [Unrunnable hooks](lifecycle/startup.md#unrunnable-hooks).
+
+## A hook fails every event with "can't open file"
+
+**What you see.** After every edit (or whatever the hook matches), an error naming a
+script path that looks like a *host* path:
+
+```
+python3: can't open file '/Users/you/.claude/hooks/ruff_format.py':
+    [Errno 2] No such file or directory
+```
+
+**Why it happens.** The tool itself is installed — this is not the missing-tool case. The
+*script* the hook runs exists on your host and not in the container. Vibrator rewrites
+`/Users/<you>/.claude/` paths to the container's `$HOME/.claude/` and bind-mounts your
+`~/.claude/hooks` directory read-only, so hooks under `~/.claude/` normally survive. A
+hook pointing anywhere else on your disk does not.
+
+**Fix.** Nothing, usually — the container disables such hooks at startup and prints one
+line naming each:
+
+```
+[vibrator] hooks: disabled 1 hook(s) that cannot run here:
+             - script not found: /home/you/.claude/hooks/ruff_format.py
+```
+
+If you want the hook to actually run, either move the script under `~/.claude/hooks/` (it
+is mounted in for you), or mount its directory explicitly:
+
+```bash
+vibrate --mount=~/dev/tools:~/dev/tools:ro
+```
+
+The guard errs toward keeping hooks: a path it cannot resolve — an unexpanded variable, a
+shell construct — is left alone rather than guessed at. See
+[Unrunnable hooks](lifecycle/startup.md#unrunnable-hooks).
 
 ## `--no-wizard` fails on a required field
 
@@ -196,7 +182,6 @@ When you don't have a specific error, these commands tell you what Vibrator sees
 |---------|---------|
 | [`vibrate runtime detect`](reference/commands/runtime.md) | Show the detected Docker runtime, socket path, and how it was found. |
 | [`vibrate hostprobe`](reference/commands/hostprobe.md) | Scan the host for installed harness plugins/extensions Vibrator can reuse. |
-| [`vibrate prereqs status`](reference/commands/prereqs.md) | Report the state of host-side prerequisites (e.g. claude-mem) for this workspace. |
 | [`vibrate variants list`](reference/commands/variants.md) | List the images and containers Vibrator has built, with their fingerprints. |
 
 ## Still stuck?
@@ -209,6 +194,4 @@ credentials), and the steps to reproduce.
 
 - [FAQ](faq.md) — quick answers to common questions.
 - [Runtime detection](lifecycle/runtime-detection.md) — how the Docker socket is resolved.
-- [Integrations](integrations/index.md) — hosting modes, readiness checks, and transport
-  fallback for Serena and claude-mem.
 - [Docker-in-Docker](guides/docker-in-docker.md) — `--dind`, socket mounting, and its risks.

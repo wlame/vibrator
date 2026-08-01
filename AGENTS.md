@@ -60,12 +60,6 @@ is the unit of reproducibility.** Everything else serves those two.
   Kind is one of `plugin` / `skill` / `mcp` / `subagent` / `tool`. "Add a
   plugin" is meant to be a docs change, not a Go change.
 
-- **`Integration`** (`internal/integration`) — a host-side service
-  descriptor (Serena, claude-mem, …) with runtimes (process / docker /
-  compose), a probe, and `LaunchCheck`s that the pipeline runs before
-  attaching, so a half-configured integration degrades to a warning instead
-  of blocking the launch.
-
 ## `internal/` package map
 
 Kept in sync with `docs/reference/architecture.md`'s module map — update both
@@ -92,9 +86,7 @@ if you touch either.
 | `internal/docker` | A `Client` interface over the `docker` CLI (production + mock). |
 | `internal/runtime` | Docker socket auto-detection across runtimes. |
 | `internal/workspace` | Variant fingerprint, image/container/hostname naming. |
-| `internal/integration` | Integration registry + runtimes (process / docker / compose) + Serena/claude-mem. |
 | `internal/hostprobe` | Scans the host for installed harness plugins. |
-| `internal/prereq` | Host-side prereq verifiers/bootstrappers (HTTP/command/file probes; claude-mem). |
 | `internal/localprovider` | Ollama / LM Studio lifecycle. |
 | `internal/pinned` | The single source of truth for every external download vibrator bakes into an image: exact version + hardcoded SHA-256 checksum per architecture. See "Gotchas" below. |
 | `internal/mount` | Parses, validates, and fingerprints `--mount` / `.vb mounts` entries. Pure — no `internal/docker` import. |
@@ -111,7 +103,7 @@ concerns. `mount` parses the user's `--mount` flags; `volumeset` assembles the
 ## The `app.Run` pipeline
 
 `internal/app.Run` (in `app.go`) is the full decision tree, numbered inline in
-the source as steps 1–11, plus two lettered steps whose *ordering* is
+the source as steps 1–10, plus two lettered steps whose *ordering* is
 load-bearing and explained in comments at the call site:
 
 1. Resolve the workspace root + load an existing `.vb` pin, if any.
@@ -127,13 +119,11 @@ load-bearing and explained in comments at the call site:
 7. Compute the image tag + container name (SHA-256 fingerprint of the spec).
 8. Print the launch plan (what's about to happen) to the user.
    - **8b.** Construct the docker client and preflight the daemon. Deliberately
-     *before* step 9, because step 9's inline bootstrap runs untimed
-     `docker run` calls — a suspended Docker VM must fail here with a clean
-     error rather than hang inside the bootstrap.
-9. Run integration readiness checks — warns and offers inline bootstrap for
-   fixable gaps; never aborts the launch.
-10. Ensure any configured local LLM provider (Ollama/LM Studio) is running.
-11. `resolveAndLaunch`: container exists → reuse; image exists → run;
+     before any step that can touch docker, so a suspended Docker VM fails
+     here with one clean error rather than hanging inside a later untimed
+     call.
+9. Ensure any configured local LLM provider (Ollama/LM Studio) is running.
+10. `resolveAndLaunch`: container exists → reuse; image exists → run;
     neither → build then run (or exec into a live container).
 
 Terminal operations (build / run / exec / login) go through indirection seams
@@ -194,9 +184,15 @@ tier and no build matrix — both were deliberately removed. End-to-end
 behaviour is verified by running the real tool. Don't add a `//go:build
 integration` tag expecting a runner to pick it up; there isn't one.
 
-The one exception is `test-scenarios/*-materialize-test.sh` — POSIX shell gates
-for the per-harness config materializers in `templates/scripts/`, which are not
-reachable from Go. They need only `jq`, no Docker, and run in seconds.
+The one exception is `test-scenarios/*.sh` — POSIX shell gates for the parts of
+`templates/scripts/` that Go can't reach: the per-harness config materializers
+(`*-materialize-test.sh`) and the entrypoint's hook guard
+(`hook-guard-test.sh`). They need only `jq`, no Docker, and run in seconds.
+
+`hook-guard-test.sh` asserts **both** directions — which hooks get disabled and
+which are left alone. The "left alone" half is the one that matters: the guard
+must never remove a hook whose command it merely failed to parse, so a command
+carrying an unexpandable variable is a test case, not an oversight.
 
 **Where the `internal/app` tests live** (the split is by responsibility, not
 obvious from names alone):
@@ -270,6 +266,18 @@ plus the coverage floor, so a separate `test` in the chain would be redundant.
   (`internal/dockerfile/dockerfile_test.go`) is what enforces that every
   shipped extension's download is actually verified, since this table
   can't.
+
+  Not every `Kind` carries a checksum, and that is deliberate: `KindNPM`,
+  `KindPyPI`, and `KindGo` delegate integrity to the registry or, for
+  `KindGo`, to `sum.golang.org`, which `go install` checks before building.
+  Adding a hash there would duplicate a stronger guarantee. Only
+  `KindArchive`/`KindBinary` — raw files fetched with `curl` — require one,
+  and `TestAllFetchedDepsHaveBothArchChecksums` enforces exactly that split.
+
+  One entry is pinned *behind* its upstream latest on purpose: `typescript`
+  is held on the 5.x line because `typescript-language-server` drives the
+  classic `tsserver`, so `just pinned-check` reports it as stale forever.
+  That is expected — read the comment on the entry before "fixing" it.
 
 - **Determinism matters in `internal/dockerfile`.** Same `Spec` in must
   produce byte-identical Dockerfile bytes out — golden-file tests and

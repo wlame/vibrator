@@ -3,13 +3,18 @@
 # user's command (usually their shell). Performs the runtime wiring that
 # makes the container feel like an extension of the host:
 #
-#   1. cd to the workspace
-#   2. Merge host Claude config (~/.claude.json) — OAuth + onboarding state
-#   3. Copy host Claude rules into the container's rules dir
-#   4. Generate a "user-identity" rule so Claude uses the real username
-#      in generated code (not "user" or "your-name" placeholders)
-#   5. Merge host Claude settings.json with macOS-path rewrite, preserving
-#      any plugin hooks baked into the image (claude-mem, etc.)
+#   - cd to the workspace
+#   - Merge host Claude config (~/.claude.json) — OAuth + onboarding state
+#   - Copy host Claude rules into the container's rules dir
+#   - Generate a "user-identity" rule so Claude uses the real username
+#     in generated code (not "user" or "your-name" placeholders)
+#   - Merge host Claude settings.json with macOS-path rewrite, preserving
+#     any plugin hooks an extension baked into the image
+#   - Disable hooks that can't run in this container (missing tool or
+#     dangling script path), so they don't fail on every event
+#
+# The numbered section banners below are in execution order and match the
+# step list in docs/lifecycle/startup.md — renumber both together.
 #
 # POSIX sh — no bash-isms (this script is executed via Docker ENTRYPOINT
 # which uses /bin/sh, typically dash on debian-family bases). Tools
@@ -37,7 +42,7 @@ log_err() {
     return 0
 }
 
-# --- 0. workspace parent dir creation (C11) --------------------------------
+# --- 1. workspace parent dir creation (C11) --------------------------------
 # Docker creates intermediate parents automatically when materializing
 # bind mounts, but only as root with mode 0755. That works for traversal
 # but not for tools that want to *write* sibling paths (e.g. `git clone`
@@ -56,14 +61,14 @@ if [ -n "$WORKSPACE_PATH" ]; then
     fi
 fi
 
-# --- 1. cd to workspace ----------------------------------------------------
+# --- 2. cd to workspace ----------------------------------------------------
 # WORKSPACE_PATH is forwarded by `docker run -e`; we also set --workdir,
 # so this is belt-and-suspenders for sub-invocations that reset PWD.
 if [ -n "$WORKSPACE_PATH" ] && [ -d "$WORKSPACE_PATH" ]; then
     cd "$WORKSPACE_PATH" || log_err "WORKSPACE_PATH=$WORKSPACE_PATH cd failed"
 fi
 
-# --- 2. Host Claude config merge (~/.claude.json) --------------------------
+# --- 3. Host Claude config merge (~/.claude.json) --------------------------
 # Read the OAuth/onboarding subset from the read-only host mount and
 # merge it into the container's writable copy. Without this, claude
 # inside the container thinks the user hasn't authenticated/onboarded
@@ -100,7 +105,7 @@ if [ -f "$HOST_CLAUDE_JSON" ] && command -v jq >/dev/null 2>&1; then
     fi
 fi
 
-# --- 2b. Identity override ([identity] in .vb) -----------------------------
+# --- 3b. Identity override ([identity] in .vb) -----------------------------
 # When the user sets an alias, force it everywhere the agent might read a
 # "contact" email so the real Anthropic-account email never reaches git
 # commits or outbound HTTP headers:
@@ -126,7 +131,7 @@ if [ -n "$VIBRATOR_IDENTITY_EMAIL" ]; then
     fi
 fi
 
-# --- 3. Host rules → container rules ---------------------------------------
+# --- 4. Host rules → container rules ---------------------------------------
 # Host's ~/.claude/rules/ is mounted read-only at ~/.claude/rules-host;
 # copy each *.md into the writable container rules dir. Done on every
 # entrypoint run, so editing rules on the host takes effect on the next
@@ -143,7 +148,7 @@ if [ -d "$HOME/.claude/rules-host" ]; then
     log "Claude rules: copied $RULES_COUNT from host"
 fi
 
-# --- 4. Auto user-identity rule --------------------------------------------
+# --- 5. Auto user-identity rule --------------------------------------------
 # Tell Claude to use the real host username in generated code instead
 # of "user"/"your-name" placeholders. Regenerated on every entry so a
 # manual edit (or upstream rule changes) get a fresh copy.
@@ -164,10 +169,10 @@ RULE
     log "Claude rules: generated user-identity rule for $USERNAME"
 fi
 
-# --- 5. Settings.json merge with macOS-path rewrite ------------------------
+# --- 6. Settings.json merge with macOS-path rewrite ------------------------
 # This is the trickiest step. The image's settings.json may carry baked
-# plugin hooks (e.g. claude-mem registers six hook entries during
-# install). A wholesale copy from the host would wipe those.
+# plugin hooks (an extension's `claude plugin install` can register
+# several). A wholesale copy from the host would wipe those.
 #
 # Sequence:
 #   a. Snapshot baked hooks into a variable BEFORE the copy
@@ -214,88 +219,13 @@ if [ -f "$HOST_SETTINGS" ] && command -v jq >/dev/null 2>&1; then
     fi
 fi
 
-# --- baseline files --------------------------------------------------------
+# --- 7. baseline files -----------------------------------------------------
 # Make sure the bare minimum exists so claude doesn't bail on first run
 # (an entirely empty home is a rare case but possible if no host mounts).
 [ -f "$CONTAINER_CLAUDE_JSON" ] || echo '{"mcpServers":{}}' > "$CONTAINER_CLAUDE_JSON"
 [ -f "$CONTAINER_SETTINGS" ] || echo '{}' > "$CONTAINER_SETTINGS"
 
-# --- 8. claude-mem runtime auth probe (C8) ---------------------------------
-# Vibrator's launch helper resolved the project-scoped API key, team_id
-# and project_id on the host (see internal/prereq/claudemem.go) and
-# forwarded them as CLAUDE_MEM_SERVER_BETA_* env vars. The plugin's
-# runtime-selector reads from ~/.claude-mem/settings.json (NOT directly
-# from env), so we write the values to disk here. Then probe /healthz
-# and POST /v1/events to surface auth distinction:
-#   200/201/202 → key valid (best case)
-#   400/422     → key valid, server rejected our empty body — fine
-#   401/403     → key rejected; surface to user with rotation hint
-if [ "$CLAUDE_MEM_RUNTIME" = "server-beta" ] && [ -n "$CLAUDE_MEM_SERVER_BETA_URL" ] \
-        && command -v jq >/dev/null 2>&1; then
-    mkdir -p "$HOME/.claude-mem"
-    [ -f "$HOME/.claude-mem/settings.json" ] || echo '{}' > "$HOME/.claude-mem/settings.json"
-    # Each (if key=="" then . else ... end) clause keeps the existing
-    # value when the env var is empty — so a half-bootstrapped pin
-    # doesn't blank out previously-good fields.
-    jq --arg rt  "$CLAUDE_MEM_RUNTIME" \
-       --arg url "$CLAUDE_MEM_SERVER_BETA_URL" \
-       --arg key "${CLAUDE_MEM_SERVER_BETA_API_KEY:-}" \
-       --arg tid "${CLAUDE_MEM_SERVER_BETA_TEAM_ID:-}" \
-       --arg pid "${CLAUDE_MEM_SERVER_BETA_PROJECT_ID:-}" \
-       '.CLAUDE_MEM_RUNTIME = $rt
-        | .CLAUDE_MEM_SERVER_URL = $url
-        | .CLAUDE_MEM_SERVER_BETA_URL = $url
-        | (if $key == "" then . else .CLAUDE_MEM_SERVER_BETA_API_KEY = $key end)
-        | (if $tid == "" then . else .CLAUDE_MEM_SERVER_BETA_TEAM_ID = $tid end)
-        | (if $pid == "" then . else .CLAUDE_MEM_SERVER_BETA_PROJECT_ID = $pid end)' \
-       "$HOME/.claude-mem/settings.json" > "$HOME/.claude-mem/settings.json.tmp" \
-       && mv "$HOME/.claude-mem/settings.json.tmp" "$HOME/.claude-mem/settings.json"
-    log "claude-mem: settings.json bootstrapped (runtime=server-beta)"
-
-    # Reachability probe — short timeouts because we don't want to
-    # block container startup on a slow host. If /healthz is down,
-    # skip the auth probe entirely (no signal to be had).
-    if curl -sf --connect-timeout 0.5 --max-time 1 \
-            "$CLAUDE_MEM_SERVER_BETA_URL/healthz" >/dev/null 2>&1; then
-        log "claude-mem: server-beta reachable at $CLAUDE_MEM_SERVER_BETA_URL"
-
-        # Auth probe: empty POST. The server's exact response varies but
-        # any 2xx/400/422 means "your bearer token was accepted, we just
-        # didn't like the body." 401/403 = key rejected — that's what
-        # the user needs to know about.
-        _CM_PROBE_HTTP=$(curl -s -o /tmp/claude-mem-auth.out -w "%{http_code}" \
-            -X POST \
-            -H "Authorization: Bearer ${CLAUDE_MEM_SERVER_BETA_API_KEY:-}" \
-            -H "Content-Type: application/json" \
-            -d '{}' \
-            "$CLAUDE_MEM_SERVER_BETA_URL/v1/events" 2>/dev/null)
-        case "$_CM_PROBE_HTTP" in
-            200|201|202)
-                # Show this unconditionally — it's a positive
-                # confirmation users like to see on first launch.
-                printf '[vibrator] claude-mem: auth OK (POST /v1/events -> %s)\n' "$_CM_PROBE_HTTP" >&2
-                ;;
-            400|422)
-                log "claude-mem: auth OK (POST /v1/events -> $_CM_PROBE_HTTP, server rejected empty body — expected)"
-                ;;
-            401|403)
-                # Always surface auth failures — silent failure here
-                # leaves the user wondering why claude-mem hooks fire
-                # but nothing reaches the dashboard.
-                printf '[vibrator] claude-mem: WARNING — auth REJECTED (POST /v1/events -> %s)\n' "$_CM_PROBE_HTTP" >&2
-                printf '           The cached project-scoped key in %s/.vb may have been revoked.\n' "$WORKSPACE_PATH" >&2
-                printf '           Re-run: vibrate prereqs bootstrap %s\n' "claude-mem-server-beta" >&2
-                ;;
-            *)
-                log "claude-mem: auth probe got HTTP $_CM_PROBE_HTTP (unexpected — body in /tmp/claude-mem-auth.out)"
-                ;;
-        esac
-    else
-        log "claude-mem: WARNING — server-beta URL set ($CLAUDE_MEM_SERVER_BETA_URL) but /healthz unreachable; hooks will fail per-event"
-    fi
-fi
-
-# --- 6. Plugin hook re-permission (C9) -------------------------------------
+# --- 8. Plugin hook re-permission (C9) -------------------------------------
 # Host-installed plugins (mounted into ~/.claude/plugins or copied from
 # host settings) often lose the +x bit when they travel through bind
 # mounts — macOS APFS preserves it, but the way Docker projects the
@@ -311,7 +241,7 @@ if [ -d "$HOME/.claude/plugins" ]; then
     log "Plugins: re-permissioned hook scripts under ~/.claude/plugins"
 fi
 
-# --- 5b. GPG agent socket symlink (C5) -------------------------------------
+# --- 9. GPG agent socket symlink (C5) --------------------------------------
 # Vibrator's launch helper bind-mounts the host's gpg-agent extra-socket
 # (when configured) to /gpg-agent-extra. gpg-inside-the-container looks
 # for its socket at a different path — typically
@@ -342,7 +272,7 @@ if [ -S "/gpg-agent-extra" ] && command -v gpgconf >/dev/null 2>&1; then
     fi
 fi
 
-# --- 6b. Per-profile MCP pruning (C7) --------------------------------------
+# --- 10. Per-profile MCP pruning (C7) --------------------------------------
 # The image bakes mcpServers entries for the FULL feature set (every
 # MCP an extension might want). Host settings.json can carry yet more.
 # When the active profile is a subset (e.g. "backend" without playwright),
@@ -366,9 +296,7 @@ _vb_feature_on() {
 
 if command -v jq >/dev/null 2>&1 && [ -f "$CONTAINER_CLAUDE_JSON" ]; then
     for _pair in \
-            "playwright|playwright" \
-            "serena|serena" \
-            "claude-mem|claude-mem"; do
+            "playwright|playwright"; do
         _feat="${_pair%|*}"
         _mcp_key="${_pair#*|}"
         _vb_feature_on "$_feat" && continue
@@ -384,11 +312,11 @@ if command -v jq >/dev/null 2>&1 && [ -f "$CONTAINER_CLAUDE_JSON" ]; then
     done
 fi
 
-# --- 7. Re-enable baked plugins (C10) --------------------------------------
+# --- 11. Re-enable baked plugins (C10) -------------------------------------
 # Claude tracks "which plugins are enabled" in settings.json
 # `.enabledPlugins`. The host's settings.json has no knowledge of
-# plugins baked into THIS image (e.g. claude-mem, cc-thingz installed
-# by extensions in Stage 4) — so step 5's wholesale copy from host
+# plugins baked into THIS image (installed by extensions in Stage 4)
+# — so step 6's wholesale copy from host
 # silently disables them.
 #
 # Re-read the image's installed_plugins.json (written by `claude plugin
@@ -413,79 +341,155 @@ if [ -f "$INSTALLED_PLUGINS_JSON" ] && command -v jq >/dev/null 2>&1; then
     fi
 fi
 
-# --- 7b. De-duplicate integration-managed MCPs (C10b) ----------------------
-# Some MCP servers are owned by vibrator's integration layer: claude-exec
-# writes a single host-aware ~/.claude.json entry (http when the host
-# server is up, stdio otherwise). If the SAME server is ALSO present as a
-# Claude Code plugin (e.g. `serena@claude-plugins-official`, pulled in by
-# host-config mirroring), the harness loads BOTH — a redundant, host-blind
-# duplicate. The integration is the single source of truth, so disable any
-# enabled plugin whose id collides with an integration MCP name.
-INTEGRATIONS_MANIFEST=/etc/vibrator/integrations.json
-if [ -f "$INTEGRATIONS_MANIFEST" ] && [ -f "$CONTAINER_SETTINGS" ] \
-        && command -v jq >/dev/null 2>&1; then
-    # The plugin key shape is "<id>@<marketplace>"; the part before '@'
-    # is what we compare against the integration MCP names.
-    MANAGED_MCP_NAMES=$(jq -r '[.[].mcp.name // empty] | unique | .[]' \
-        "$INTEGRATIONS_MANIFEST" 2>/dev/null)
-    for _mcp_name in $MANAGED_MCP_NAMES; do
-        jq --arg n "$_mcp_name" \
-            '.enabledPlugins = ((.enabledPlugins // {})
-                | with_entries(select((.key | split("@")[0]) != $n)))' \
-            "$CONTAINER_SETTINGS" > "$CONTAINER_SETTINGS.tmp" 2>/dev/null \
-            && mv "$CONTAINER_SETTINGS.tmp" "$CONTAINER_SETTINGS" \
-            && log "Plugins: dropped plugin '$_mcp_name@*' (owned by integration layer)"
-    done
-fi
-
-# --- 7c. Skip hooks needing a missing tool (C12) ---------------------------
-# A Claude hook that shells out to e.g. `node` on an image without node fails
-# on EVERY matching event with a noisy "node: not found". The hook can't do
-# anything useful anyway, so drop it (logging what we skipped) to spare the
-# agent the spam. We check real PATH availability (command -v) rather than the
-# baked feature list, so a tool installed by other means is respected.
+# --- 12. Disable hooks that cannot run in this container (C12) -------------
+# A Claude hook that can't run fails on EVERY matching event, and the error
+# lands in the agent's transcript each time. Two distinct causes:
 #
-# The host-side launch prompt (internal/app/hooks.go) offers to INSTALL the
-# tool instead; this guard is the always-on safety net that also covers
-# plugin-installed hooks and non-interactive (CI) runs. Keep the tool list in
-# sync with internal/hooktools.toolFeature.
-if command -v jq >/dev/null 2>&1 && [ -f "$CONTAINER_SETTINGS" ]; then
-    _vb_hook_tools=$(jq -r '.hooks // {} | .[]? | .[]? | .hooks[]? | .command // empty' \
-        "$CONTAINER_SETTINGS" 2>/dev/null \
-        | grep -oE '\b(node|npm|npx|bun|python3?|pip3?|uvx?|go|gh|psql|pg_dump|pg_restore|aider|ralphex|codex|playwright)\b' \
-        | sort -u)
-    _vb_missing=""
-    for _t in $_vb_hook_tools; do
-        command -v "$_t" >/dev/null 2>&1 || _vb_missing="$_vb_missing $_t"
+#   1. Missing tool — `node ...` on an image without node: "node: not found".
+#   2. Dangling path — `python3 ~/.claude/hooks/fmt.py` where python3 exists
+#      but the script does not: "can't open file '...': No such file".
+#
+# Cause 2 is the common one, because a host hook can point anywhere on the
+# host's disk. Two mechanisms already rescue the recoverable cases: step 5
+# rewrites /Users/<u>/.claude/ paths to the container's $HOME/.claude/, and
+# the claude-code harness bind-mounts the host's ~/.claude/hooks read-only
+# (D4 in internal/harness/claudecode). What reaches this block is the
+# genuinely unreachable — a script outside ~/.claude, or a tool this profile
+# doesn't install. Neither can be fixed at runtime, so we drop the hook and
+# report it once instead of letting it fail on every event.
+#
+# BIAS: keep the hook whenever a token can't be resolved (an unexpanded
+# variable, a shell construct). A false positive silently removes something
+# the user wanted; a false negative merely leaves today's noise in place.
+#
+# The host-side launch prompt (internal/app/hooks.go) offers to INSTALL a
+# missing tool instead; this guard is the always-on safety net that also
+# covers plugin-installed hooks and non-interactive (CI) runs. Keep the tool
+# list in sync with internal/hooktools.toolFeature.
+# _vb_hook_reason prints why $1 cannot run here, or nothing if it can.
+#
+# MUST stay a function: it uses `set --` to tokenize, and inside a function
+# that rewrites the FUNCTION's positional parameters, not the script's. The
+# script's "$@" is the user's command, consumed by the final `exec "$@"` —
+# tokenizing at top level would silently replace it and the container would
+# launch the hook's argv instead of the user's shell.
+_vb_hook_reason() {
+    _cmd="$1"
+    _why=''
+
+    # Tokenize on whitespace with globbing OFF, so a token like *.py is
+    # never expanded against the current directory.
+    set -f
+    # shellcheck disable=SC2086
+    set -- $_cmd
+    set +f
+
+    _first=1
+    for _tok in "$@"; do
+        case "$_tok" in
+            -*) _first=0; continue ;;   # a flag: neither program nor path
+        esac
+
+        case "$_tok" in
+            */*|'~'*)
+                # Path-shaped. Resolve the two variables we can resolve.
+                _p=$_tok
+                case "$_p" in
+                    '~/'*) _p="$HOME/${_p#'~/'}" ;;
+                esac
+                _p=$(printf '%s' "$_p" | sed \
+                    -e "s|\${HOME}|$HOME|g" -e "s|\$HOME|$HOME|g" \
+                    -e "s|\${CLAUDE_PROJECT_DIR}|${WORKSPACE_PATH:-}|g" \
+                    -e "s|\$CLAUDE_PROJECT_DIR|${WORKSPACE_PATH:-}|g")
+                case "$_p" in
+                    # Still unresolved, or a shell construct we can't
+                    # evaluate — leave the hook alone (see BIAS above).
+                    *'$'*|*'*'*|*'('*|*'`'*) : ;;
+                    *) [ -e "$_p" ] || _why="script not found: $_p" ;;
+                esac
+                ;;
+            *)
+                # A bare word. Only the FIRST is the program being run;
+                # later bare words are its arguments, not tools.
+                if [ "$_first" = 1 ]; then
+                    command -v "$_tok" >/dev/null 2>&1 \
+                        || _why="command not found: $_tok"
+                fi
+                ;;
+        esac
+        _first=0
+        # An `if` rather than `[ … ] && break`: under `set -e` a bare
+        # AND-list whose test fails is the exact footgun documented on
+        # log() at the top of this file. Not worth re-litigating per shell.
+        if [ -n "$_why" ]; then
+            break
+        fi
     done
-    _vb_missing=$(printf '%s' "$_vb_missing" | sed 's/^ *//; s/ *$//')
-    if [ -n "$_vb_missing" ]; then
-        # Build a word-boundary alternation of the missing tools, e.g.
-        # \b(node|python3)\b — used by jq's test() to find offending commands.
-        _vb_re="\\b($(printf '%s' "$_vb_missing" | tr ' ' '|'))\\b"
-        # Remove inner hooks whose command references a missing tool, then drop
-        # now-empty groups and events. Falls back to leaving settings untouched
-        # if jq errors (malformed input) — never block startup over a hook.
-        if jq --arg re "$_vb_re" '
+
+    # Curated interpreter names ANYWHERE in the command. Catches wrappers
+    # the first-token check can't see through, e.g. `sh -c "node x.js"`.
+    if [ -z "$_why" ]; then
+        for _t in $(printf '%s' "$_cmd" \
+                | grep -oE '\b(node|npm|npx|bun|python3?|pip3?|uvx?|go|gh|psql|pg_dump|pg_restore|aider|ralphex|codex|playwright|gopls|basedpyright-langserver|typescript-language-server)\b' \
+                | sort -u); do
+            command -v "$_t" >/dev/null 2>&1 || { _why="command not found: $_t"; break; }
+        done
+    fi
+
+    printf '%s' "$_why"
+    return 0
+}
+
+if command -v jq >/dev/null 2>&1 && [ -f "$CONTAINER_SETTINGS" ]; then
+    # Distinct hook commands, base64'd one per line, so a command containing
+    # spaces or newlines survives the read loop intact.
+    _vb_cmds=$(jq -r '[.hooks // {} | .[]? | .[]? | .hooks[]? | .command // empty]
+                      | unique | .[] | @base64' \
+        "$CONTAINER_SETTINGS" 2>/dev/null || true)
+
+    _vb_bad='[]'      # JSON array of unrunnable command strings
+    _vb_report=''     # human-readable "why" lines
+
+    for _vb_b64 in $_vb_cmds; do
+        _vb_cmd=$(printf '%s' "$_vb_b64" | base64 -d 2>/dev/null) || continue
+        [ -n "$_vb_cmd" ] || continue
+
+        _vb_why=$(_vb_hook_reason "$_vb_cmd")
+        if [ -n "$_vb_why" ]; then
+            _vb_bad=$(printf '%s' "$_vb_bad" | jq -c --arg c "$_vb_cmd" '. + [$c]')
+            _vb_report="$_vb_report
+             - $_vb_why"
+        fi
+    done
+
+    if [ "$_vb_bad" != '[]' ]; then
+        # Drop inner hooks whose exact command is in the bad set, then prune
+        # now-empty groups and events. Leaves settings untouched if jq errors
+        # (malformed input) — never block startup over a hook.
+        if jq --argjson bad "$_vb_bad" '
             .hooks = (
                 (.hooks // {})
                 | with_entries(.value |= (
-                      map(.hooks = ((.hooks // []) | map(select((.command // "") | test($re) | not))))
+                      # Bind the command BEFORE piping into index(): inside
+                      # `$bad | index(X)`, `.` is $bad, not the hook object.
+                      map(.hooks = ((.hooks // [])
+                          | map(select((.command // "") as $c
+                                       | ($bad | index($c)) | not))))
                       | map(select((.hooks | length) > 0))
                   ))
                 | with_entries(select((.value | length) > 0))
             )
         ' "$CONTAINER_SETTINGS" > "$CONTAINER_SETTINGS.tmp" 2>/dev/null; then
             mv "$CONTAINER_SETTINGS.tmp" "$CONTAINER_SETTINGS"
-            printf '[vibrator] hooks: skipped hook(s) needing missing tool(s): %s\n' \
-                "$(printf '%s' "$_vb_missing" | tr ' ' ',')" >&2
+            printf '[vibrator] hooks: disabled %s hook(s) that cannot run here:%s\n' \
+                "$(printf '%s' "$_vb_bad" | jq 'length')" "$_vb_report" >&2
         else
             rm -f "$CONTAINER_SETTINGS.tmp" 2>/dev/null || true
         fi
     fi
 fi
 
-# --- 9. Codex config materialization ----------------------------------------
+# --- 13. Codex config materialization ---------------------------------------
 # Codex mounts the host config.toml to a .host sidecar; reconcile it with the
 # vibrator-baked MCP servers here (see codex-materialize.sh). Gated on the
 # harness + the script's presence (only codex images ship it), so this is a
@@ -495,7 +499,7 @@ if [ "$VIBRATOR_HARNESS" = "codex" ] && [ -x /usr/local/bin/codex-materialize ];
     log "codex: config materialized"
 fi
 
-# --- 10. OpenCode config materialization -------------------------------------
+# --- 14. OpenCode config materialization ------------------------------------
 # OpenCode mounts the host ~/.config/opencode to a .host sidecar dir;
 # reconcile it with the baked extension artifacts here (see
 # opencode-materialize.sh). Gated on the harness + the script's presence
@@ -505,7 +509,7 @@ if [ "$VIBRATOR_HARNESS" = "opencode" ] && [ -x /usr/local/bin/opencode-material
     log "opencode: config materialized"
 fi
 
-# --- 11. Pi config materialization --------------------------------------------
+# --- 15. Pi config materialization ------------------------------------------
 # Pi mounts the host ~/.pi to a .host sidecar tree (with rw carve-outs for
 # agent/auth.json and agent/sessions); reconcile it with the baked extension
 # artifacts here (see pi-materialize.sh). Gated on the harness + the
@@ -516,7 +520,7 @@ if [ "$VIBRATOR_HARNESS" = "pi" ] && [ -x /usr/local/bin/pi-materialize ]; then
     log "pi: config materialized"
 fi
 
-# --- 12. Kimi Code config materialization ------------------------------------
+# --- 16. Kimi Code config materialization -----------------------------------
 # Kimi Code mounts the host ~/.kimi-code to a .host sidecar tree (with a rw
 # carve-out for sessions/); reconcile it with the baked extension artifacts
 # here (see kimicode-materialize.sh). Gated on the harness + the script's
@@ -527,7 +531,7 @@ if [ "$VIBRATOR_HARNESS" = "kimi-code" ] && [ -x /usr/local/bin/kimicode-materia
     log "kimi-code: config materialized"
 fi
 
-# --- readiness signal -------------------------------------------------------
+# --- 17. readiness signal ---------------------------------------------------
 # Drop a sentinel file so `vibrate --login` can poll-wait for the full
 # entrypoint setup (config merge, rules copy, settings merge) to finish
 # before injecting `claude auth login` via docker exec. Without this,

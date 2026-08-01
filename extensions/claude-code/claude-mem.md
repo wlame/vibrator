@@ -5,21 +5,11 @@ kind: plugin
 default: false
 size_mb: 200
 deps:
-  features: [node, postgres-client, python]
-prereq: claude-mem-server-beta
+  features: [node, python]
 install: |
-  # Host-side bootstrap pre-mints a project-scoped API key into .vb; the
-  # plugin scripts inside the container only need the marketplace clone +
-  # settings.json hook entries. We deliberately bypass
-  # `npx claude-mem install`, whose non-TTY defaults silently say "No" to
-  # the "Overwrite existing installation?" prompt.
-  #
-  # Pre-create ~/.claude-mem as the unprivileged user. The D7 bind mount
-  # (internal/app/launch.go) mounts the host cache onto ~/.claude-mem/cache;
-  # if the parent ~/.claude-mem doesn't already exist, the Docker daemon
-  # auto-creates it as ROOT, leaving the worker daemon (running as this user)
-  # unable to write its logs/DB/port file. Creating it here keeps it
-  # user-owned so the worker runtime can start.
+  # We deliberately bypass `npx claude-mem install`, whose non-TTY defaults
+  # silently answer "No" to the "Overwrite existing installation?" prompt.
+  # Everything below is the marketplace clone + the hook runtime deps.
   mkdir -p "$HOME/.claude-mem"
   mkdir -p "$HOME/.claude/plugins/marketplaces"
   git clone --depth 1 https://github.com/thedotmack/claude-mem.git \
@@ -28,9 +18,9 @@ install: |
   # claude-mem's own hooks search `cache/thedotmack/claude-mem/[0-9]*/` — a
   # version-NUMBER glob, not a git SHA. Install into the version dir read from
   # the plugin manifest so the directory we populate is the one the hooks run
-  # from. (The previous git-short-SHA dir never matched that glob, so Claude
-  # re-fetched a dependency-less copy at runtime and the worker crashed with
-  # "Cannot find module 'zod/v3'".)
+  # from. (A git-short-SHA dir never matches that glob, so Claude re-fetches a
+  # dependency-less copy at runtime and the worker crashes with "Cannot find
+  # module 'zod/v3'".)
   CM_SRC="$HOME/.claude/plugins/marketplaces/thedotmack/plugin"
   CM_VERSION=$(jq -r '.version // empty' "$CM_SRC/.claude-plugin/plugin.json" 2>/dev/null)
   # Fall back to the 12-char short SHA if the manifest carries no version.
@@ -49,8 +39,6 @@ install: |
   # pure-JS deps (zod) still land and the worker stops crashing.
   ( cd "$CM_DEST" && npm install --omit=dev --no-audit --no-fund ) \
     || ( cd "$CM_DEST" && npm install --omit=dev --no-audit --no-fund --ignore-scripts )
-auth:
-  env: CLAUDE_MEM_SERVER_BETA_API_KEY
 source: https://github.com/thedotmack/claude-mem
 ---
 
@@ -60,64 +48,39 @@ Persistent memory across Claude Code sessions. Captures tool-use observations
 during a session, summarizes them with an LLM in a background worker, and
 re-injects relevant context at the start of subsequent sessions.
 
-Vibrator integrates with claude-mem's **server-beta** runtime — the multi-client
-architecture that runs as a host-side Docker stack and talks to vibrator
-containers over HTTP. Per-workspace project-scoped keys are auto-minted on
-first `vibrate` and cached in `.vb`.
+claude-mem installs as an ordinary plugin and runs entirely inside the
+container, in its own default (local) runtime. Vibrator does no host-side
+setup for it.
 
-## Host setup
+## Making memory survive the container
 
-Bring up the docker-compose stack once on your host:
+Everything claude-mem writes lives under `~/.claude-mem` **inside** the
+container. Containers are recreated whenever the resolved image spec
+changes, so by default its memory does not outlive the container — which
+rather defeats the point of a memory plugin.
 
-```bash
-git clone https://github.com/thedotmack/claude-mem.git ~/dev/claude-mem-stack
-cd ~/dev/claude-mem-stack
-
-cat > .env <<EOF
-POSTGRES_USER=claudemem
-POSTGRES_PASSWORD=$(openssl rand -hex 24)
-POSTGRES_DB=claudemem
-ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY
-EOF
-chmod 600 .env
-
-docker compose up -d --build
-curl -fsS http://127.0.0.1:37877/healthz   # → 200 OK
-```
-
-Then drop the DSN where vibrator can find it (three keys, that's it):
+Vibrator no longer special-cases this with a built-in bind mount. Use the
+generic per-workspace `mounts` mechanism instead, which does the same job
+without claude-mem needing to be a special case:
 
 ```bash
-mkdir -p ~/.config/vibrator
-cat > ~/.config/vibrator/claude-mem.toml <<EOF
-runtime = "server-beta"
-server_url = "http://host.docker.internal:37877"
-database_url = "postgres://claudemem:<password>@host.docker.internal:5432/claudemem"
-EOF
-chmod 600 ~/.config/vibrator/claude-mem.toml
+vibrate --mount=~/.cache/vibrator/claude-mem:~/.claude-mem
 ```
 
-`database_url` is optional — leave it out and vibrator skips auto-bootstrap,
-expecting you to mint keys yourself. An optional `team_name` key overrides the
-default team name (`"vibrators"`).
+or, equivalently, in `.vb`:
 
-The DSN never enters the vibrator container — only the project-scoped Bearer
-token does, minted on first `vibrate` via a one-shot `postgres:16-alpine`
-container.
-
-## Verification
-
-```bash
-vibrate prereqs status      # probe host stack, dump resolved wiring
+```toml
+mounts = ["~/.cache/vibrator/claude-mem:~/.claude-mem"]
 ```
 
-Should report: `Health probe: OK`, `Server verify: OK`, and a recent event
-count if you've already produced any.
+Point it at a per-project path if you want each workspace to keep its own
+memory rather than sharing one store across all of them.
 
-## Security model
+## Earlier versions
 
-- **Project-scoped keys**, not team-wide. Each workspace's `.vb` carries a
-  key bound to one `project_id`. Server enforces via `ensureProjectAllowed`.
-- **No DB credentials in the container.** Only HTTP + Bearer crosses the
-  boundary.
-- **`.vb` is chmod 600** and gitignored automatically.
+Vibrator used to integrate with claude-mem's **server-beta** runtime: a
+host-side docker-compose stack, a DSN in `~/.config/vibrator/claude-mem.toml`,
+and project-scoped API keys auto-minted into `.vb` on first `vibrate`. That
+whole path is gone, along with `vibrate prereqs` and the `[prereqs]` table.
+If you have a `.vb` carrying a `[prereqs.claude-mem-server-beta]` section, it
+is now inert and can be deleted.

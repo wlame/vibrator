@@ -10,12 +10,9 @@
 #      own MCP servers become the base.
 #   2. Replay baked: re-add each vibrator-baked MCP (snapshotted at build) on
 #      top, via `codex mcp add`.
-#   3. Replay manifest: apply the integration manifest's codex entries
-#      (host/local/off/auto). No codex integration wiring ships today → no-op.
 #
 # Env: CODEX_HOME (config dir; default ~/.codex), VIBRATOR_CODEX_BAKED_MCP
-# (baked snapshot; default ~/.vibrator-codex-baked-mcp.json), VIBRATOR_MANIFEST
-# (integration manifest; default /etc/vibrator/integrations.json).
+# (baked snapshot; default ~/.vibrator-codex-baked-mcp.json).
 #
 # POSIX sh, no `set -e` — a probe/registration failure must never abort
 # container startup (see entrypoint.sh's `log` rationale for the same rule).
@@ -27,7 +24,6 @@ CODEX_DIR="${CODEX_HOME:-$HOME/.codex}"
 HOST_TOML="$CODEX_DIR/config.host.toml"
 CONT_TOML="$CODEX_DIR/config.toml"
 BAKED="${VIBRATOR_CODEX_BAKED_MCP:-$HOME/.vibrator-codex-baked-mcp.json}"
-MANIFEST="${VIBRATOR_MANIFEST:-/etc/vibrator/integrations.json}"
 
 _vb_log() { [ -n "$VIBRATOR_VERBOSE" ] && printf '[vibrator] %s\n' "$*" >&2; return 0; }
 
@@ -103,23 +99,7 @@ if [ "$seeded" = true ] && [ -f "$BAKED" ]; then
     done
 fi
 
-# --- 3. Replay integration manifest (codex/* entries; no-op today) -----------
-if [ -f "$MANIFEST" ]; then
-    HARNESS_ID="${VIBRATOR_HARNESS:-codex}"
-    jq -c --arg h "$HARNESS_ID" '.[]? | select(.harness == $h or .harness == "*")' "$MANIFEST" 2>/dev/null | while IFS= read -r entry; do
-        name=$(printf '%s' "$entry" | jq -r '.mcp.name // empty')
-        [ -z "$name" ] && continue
-        var="VIBRATOR_INTEGRATION_MODE_$(printf '%s' "$name" | tr 'a-z-' 'A-Z_')"
-        eval "mode=\${$var:-auto}"
-        http_url=$(printf '%s' "$entry" | jq -r '.mcp.http.url // empty')
-        case "$mode" in
-            off) codex mcp remove "$name" >/dev/null 2>&1 ;;
-            *)   [ -n "$http_url" ] && codex mcp add "$name" --url "$http_url" >/dev/null 2>&1 ;;
-        esac
-    done
-fi
-
-# --- 4. Merge host custom agents (independent of the config seed) ------------
+# --- 3. Merge host custom agents (independent of the config seed) ------------
 # Host ~/.codex/agents mounts read-only at ~/.codex/agents.host (see
 # codex.go HostMounts); copy its files over the baked agents dir so the
 # user's own subagents work in-container. Host wins per-file on a name

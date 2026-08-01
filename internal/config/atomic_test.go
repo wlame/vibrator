@@ -46,8 +46,8 @@ func TestSave_TightensExistingPerms(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	p := &Pin{Harness: "claude-code", Prereqs: map[string]map[string]string{
-		"claude-mem-server-beta": {"api_key": "cmem_secret"},
+	p := &Pin{Harness: "claude-code", LLM: &LLMSpec{
+		Provider: "openai", Model: "gpt-4o", Auth: &LLMAuth{Value: "sk-secret"},
 	}}
 	if err := Save(path, p); err != nil {
 		t.Fatalf("Save: %v", err)

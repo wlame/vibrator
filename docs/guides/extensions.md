@@ -70,7 +70,6 @@ source: https://github.com/upstash/context7
 | `category` | one of the catalogue [categories](#categories) |
 | `deps.features` | [features](../reference/features.md) the install needs (folded into resolution) |
 | `deps.extensions` | other extension IDs this one needs |
-| `prereq` | a host-side [prerequisite](../reference/commands/prereqs.md) ID to verify |
 | `auth.env` | env var carrying a credential, forwarded from the host |
 | `install` | the shell snippet run at build time |
 | `host_aliases` | alternate IDs for [hostprobe](../reference/commands/hostprobe.md) matching |
@@ -115,7 +114,7 @@ The catalogue spans all five harnesses and includes, among many others:
   `sqlite-mcp`, `fetch`, `sequential-thinking`, `chrome-devtools`.
 - **Skills / agents** — `docs-writer-skill`, `code-review`, `code-reviewer-agent`,
   `pm-agent`, `superpowers`, `superclaude`.
-- **Integration plugins** — `serena`, `claude-mem`, `codex-plugin-cc`, `cc-thingz`.
+- **MCP + memory plugins** — `serena`, `claude-mem`, `codex-plugin-cc`, `cc-thingz`.
 - **The [ECC bundle](ecc.md)** — the `ecc-*` family.
 
 Run `vibrate extensions list <harness>` for the authoritative, current list.

@@ -152,9 +152,9 @@ func Update(ctx context.Context, opts UpdateOptions) error {
 // user sees the update's progress live; the call returns when the
 // command exits.
 //
-// We DO NOT wrap with /usr/local/bin/claude-exec here — that wrapper
-// is for interactive session starts (it refreshes the MCP integration
-// manifest). The update command is a one-shot, no MCP needed.
+// We DO NOT wrap with /usr/local/bin/claude-exec here — that wrapper is
+// for interactive session starts. The update command is a one-shot that
+// needs none of the per-session wiring.
 func execUpdateInContainer(ctx context.Context, dc docker.Client,
 	containerName, wsDir string, updateCmd []string, opts UpdateOptions,
 ) error {

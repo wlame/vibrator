@@ -54,7 +54,7 @@ type Result struct {
 //
 //  1. the workspace itself, at the same absolute path on both sides
 //  2. the harness's declarative host config/auth/session mounts
-//  3. optional auto-detected mounts (AWS credentials, claude-mem cache)
+//  3. optional auto-detected mounts (AWS credentials, host gitconfig)
 //  4. the GPG agent socket, when the host has an extra-socket configured
 //  5. the docker socket, when DinD is requested
 //  6. the user's own --mount entries
@@ -72,7 +72,7 @@ func Build(req Request, stderr io.Writer) Result {
 			hostMountsToVolumes(req.Harness, req.ContainerUser, req.WorkspaceDir, stderr)...)
 	}
 	out.Volumes = append(out.Volumes,
-		buildOptionalMounts(req.ContainerUser, req.Extensions, req.Identity, req.WorkspaceHash, stderr)...)
+		buildOptionalMounts(req.ContainerUser, req.Identity)...)
 	if v, ok := buildGPGAgentMount(); ok {
 		out.Volumes = append(out.Volumes, v)
 	}
@@ -238,16 +238,9 @@ func isRegularFile(path string) bool {
 //
 //   - D6 (~/.aws → ~/.aws:ro): auto-mounts when the host has AWS
 //     credentials. Read-only so a buggy container can't corrupt them.
-//   - D7 (claude-mem per-workspace cache): only mounted when the
-//     workspace's extensions include claude-mem. The cache lives at
-//     ~/.cache/vibrator/claude-mem/<wsHash> on the host so each
-//     workspace gets its own state — different workspaces don't share
-//     vector embeddings, summaries, or temp files.
 //
-// Both are silent no-ops when their preconditions aren't met (no
-// extensions claude-mem, no ~/.aws on host). `wsHash` scopes the
-// claude-mem cache per workspace.
-func buildOptionalMounts(containerUser string, extensions []string, identity *config.Identity, wsHash string, stderr io.Writer) []docker.Volume {
+// Silent no-op when the precondition isn't met (no ~/.aws on host).
+func buildOptionalMounts(containerUser string, identity *config.Identity) []docker.Volume {
 	var out []docker.Volume
 
 	hostHome, err := os.UserHomeDir()
@@ -286,41 +279,7 @@ func buildOptionalMounts(containerUser string, extensions []string, identity *co
 		})
 	}
 
-	// D7: claude-mem per-workspace cache. Only when claude-mem is
-	// actually selected for this workspace.
-	if hasExtension(extensions, "claude-mem") {
-		// ~/.cache/vibrator/claude-mem/<wsHash> on the host. Living
-		// under ~/.cache (XDG base spec) means a `rm -rf ~/.cache` by
-		// the user wipes vibrator state along with everything else —
-		// the right behavior for a cache directory.
-		hostCache := filepath.Join(hostHome, ".cache", "vibrator", "claude-mem", wsHash)
-		if !isDir(hostCache) {
-			if err := os.MkdirAll(hostCache, 0o755); err != nil {
-				fmt.Fprintf(stderr, "vibrate: warning: couldn't create %s for claude-mem cache: %v\n",
-					hostCache, err)
-				return out
-			}
-		}
-		out = append(out, docker.Volume{
-			Host:      hostCache,
-			Container: containerHome + "/.claude-mem/cache",
-			ReadOnly:  false,
-		})
-	}
-
 	return out
-}
-
-// hasExtension reports whether `id` is in the workspace's extensions
-// list. Membership check — extensions IDs are case-sensitive and the
-// list is small enough that a linear scan is fine.
-func hasExtension(extensions []string, id string) bool {
-	for _, e := range extensions {
-		if e == id {
-			return true
-		}
-	}
-	return false
 }
 
 // socketGroupGID returns the owning group GID of a unix socket file,

@@ -57,15 +57,6 @@ func BuildImage(ctx context.Context, dc docker.Client, dfSpec dockerfile.Spec,
 	}
 	defer cleanup()
 
-	// Materialize the per-harness integrations manifest into the build
-	// context. The dockerfile generator emits an unconditional COPY
-	// for this file, so it must exist before `docker build`. See
-	// internal/integration/manifest.go for the schema + buildcontext.go
-	// for the writer's overall contract.
-	if err := dockerfile.WriteIntegrationsManifest(ctxDir, dfSpec.Harness.ID()); err != nil {
-		return fmt.Errorf("write integrations manifest: %w", err)
-	}
-
 	fmt.Fprintf(stderr, "→ Building image %s (no-cache=%v) ...\n", imageTag, rebuild)
 
 	return dc.Build(ctx, docker.BuildSpec{
@@ -91,9 +82,9 @@ func BuildImage(ctx context.Context, dc docker.Client, dfSpec dockerfile.Spec,
 // land in the project, not the user's $HOME.
 //
 // The launch target (harness CLI vs shell) comes from target.
-// Both targets are wrapped with claude-exec so the session-start hooks
-// (integration manifest probes, transport switching) fire on every
-// re-entry, not just on first `docker run`.
+// Both targets are wrapped with claude-exec so the per-session wiring
+// (workspace trust, cd into the workspace) is applied on every re-entry,
+// not just on the first `docker run` — `docker exec` skips the entrypoint.
 func ExecInto(ctx context.Context, dc docker.Client, containerName, wsDir string,
 	pin config.Pin, target launchtarget.Target, noYolo bool,
 	releaseLock func(), stdin io.Reader, stdout, stderr io.Writer,
@@ -214,10 +205,9 @@ func VerifyRunning(ctx context.Context, dc docker.Client, containerName string) 
 //   - launchtarget.Shell:             the user's shell (pin.Shell), wrapped
 //     with claude-exec.
 //
-// Both wrap with claude-exec so the integrations manifest is reprocessed
-// on every session start — without it, host-side service changes (e.g.,
-// starting the Serena host server between sessions) wouldn't get picked
-// up by an exec'd harness.
+// Both wrap with claude-exec because `docker exec` does not run the
+// entrypoint: without it, an exec'd harness would start with none of the
+// per-session wiring the wrapper applies.
 //
 // extraDirs are appended as harness add-dir args on the Harness path (ignored for the shell).
 //

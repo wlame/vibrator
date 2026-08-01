@@ -69,7 +69,7 @@ type Detected struct {
 	MCPServers []string
 
 	// Notes is free-form diagnostic output describing where data was found
-	// and how. Used by `vibrate prereqs status` and wizard's verbose mode.
+	// and how. Used by `vibrate hostprobe` and the wizard's verbose mode.
 	Notes []string
 }
 

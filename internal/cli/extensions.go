@@ -165,9 +165,6 @@ func renderEntry(cmd *cobra.Command, e *extensions.Entry) error {
 	if len(e.Deps.Extensions) > 0 {
 		fmt.Fprintf(out, "Extensions:  %s\n", strings.Join(e.Deps.Extensions, ", "))
 	}
-	if e.Prereq != "" {
-		fmt.Fprintf(out, "Prereq:   %s\n", e.Prereq)
-	}
 	if e.Auth != nil && e.Auth.Env != "" {
 		fmt.Fprintf(out, "Auth env: %s\n", e.Auth.Env)
 	}

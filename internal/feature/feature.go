@@ -42,6 +42,16 @@ func mustPyPISpec(name string) string {
 	return d.PyPISpec()
 }
 
+// mustGoSpec resolves a pinned Go module's `module@version` spec.
+// Same fail-loud reasoning as mustNPMSpec.
+func mustGoSpec(name string) string {
+	d, ok := pinned.ByName(name)
+	if !ok {
+		panic(fmt.Sprintf("feature: pinned Go dependency %q missing from the table", name))
+	}
+	return d.GoSpec()
+}
+
 // mustFetchVerifyBlock renders a download-verify shell fragment for a
 // pinned KindArchive/KindBinary dependency: resolve the architecture,
 // select the matching hardcoded checksum, curl the asset to destPath, and
@@ -190,6 +200,57 @@ RUN npm install -g ` + mustNPMSpec("@playwright/mcp") + ` \
  && apt-get update && apt-get install -y --no-install-recommends gh \
  && rm -rf /var/lib/apt/lists/* \
  && gh --version`,
+	},
+	{
+		ID:          "gopls-lsp",
+		Name:        "gopls (Go LSP)",
+		Description: "Go language server — symbols, references, diagnostics, rename.",
+		SizeMB:      70,
+		Deps:        []string{"go"},
+		// GOBIN puts the binary on the shared PATH rather than in root's
+		// ~/go/bin, which the unprivileged container user can't reach.
+		// `go install` verifies the module against sum.golang.org, so this
+		// needs no explicit checksum (see pinned.KindGo).
+		//
+		// The build and module caches are several hundred MB of one-shot
+		// artifacts — dropping them in the same layer keeps them out of the
+		// image entirely rather than merely hidden by a later deletion.
+		Dockerfile: `RUN GOBIN=/usr/local/bin go install ` + mustGoSpec("golang.org/x/tools/gopls") + ` \
+ && go clean -cache -modcache \
+ && gopls version`,
+	},
+	{
+		ID:          "pyright-lsp",
+		Name:        "basedpyright (Python LSP)",
+		Description: "Pyright-compatible Python language server; bundles its own Node, so no node feature needed.",
+		SizeMB:      120,
+		Deps:        []string{"python"},
+		// basedpyright rather than upstream pyright: pyright's npm package
+		// needs the `node` feature, which would pull ~150 MB into the
+		// otherwise Node-free backend profile. basedpyright's wheel depends
+		// on nodejs-wheel-binaries and ships a Node runtime inside its own
+		// venv instead.
+		//
+		// UV_TOOL_BIN_DIR=/usr/local/bin (set in the base stage) is what
+		// puts `basedpyright-langserver` — the binary an LSP client
+		// actually spawns — on PATH for every user.
+		Dockerfile: `RUN uv tool install ` + mustPyPISpec("basedpyright") + ` \
+ && basedpyright --version \
+ && command -v basedpyright-langserver`,
+	},
+	{
+		ID:          "typescript-lsp",
+		Name:        "typescript-language-server (TS/JS LSP)",
+		Description: "TypeScript/JavaScript language server, plus the tsserver it drives.",
+		SizeMB:      80,
+		Deps:        []string{"node"},
+		// typescript-language-server is a thin wrapper: it spawns tsserver
+		// out of a resolved `typescript` package and fails at startup
+		// without one, so both are installed. The `typescript` pin is
+		// deliberately on 5.x — see internal/pinned/deps.go.
+		Dockerfile: `RUN npm install -g ` + mustNPMSpec("typescript-language-server") + ` ` + mustNPMSpec("typescript") + ` \
+ && typescript-language-server --version \
+ && tsc --version`,
 	},
 	{
 		ID:          "audit-toolkit",

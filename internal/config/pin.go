@@ -71,26 +71,11 @@ type Pin struct {
 	// AuthEnvVars forwarding). See LLMSpec for the per-field semantics.
 	LLM *LLMSpec `toml:"llm,omitempty"`
 
-	// Prereqs[prereq_id] = arbitrary key/value pairs (api_key, team_id, ...).
-	// Schema is loose by design — each prereq's bootstrap step decides what
-	// it persists. Map iteration order is randomized; we sort keys on save
-	// for stable file diffs.
-	Prereqs map[string]map[string]string `toml:"prereqs,omitempty"`
-
 	// Env is a host->container environment variable forwarding map. Values
 	// of the form "$NAME" are treated as references to the host env and
 	// resolved at container-run time, NOT at pin-load time. Plain values
 	// are forwarded as-is.
 	Env map[string]string `toml:"env,omitempty"`
-
-	// Integrations records the user's hosting preference per host-side
-	// integration (e.g. "serena", "claude-mem"). Keyed by integration id;
-	// the value is one of the IntegrationMode* constants. A missing key
-	// means IntegrationAuto. This is a design-time choice — the container's
-	// claude-exec wrapper reads it at runtime to decide whether to use the
-	// host server (http) or a container-local fallback (stdio). Persisted
-	// under the [integrations] table in .vb.
-	Integrations map[string]string `toml:"integrations,omitempty"`
 
 	// Hooks holds per-workspace hook preferences. Persisted under [hooks].
 	// nil when the user has never been prompted about a hook/tool gap.
@@ -135,37 +120,6 @@ type HookPrefs struct {
 	// keeps skipping the affected hooks regardless. Installing the feature
 	// (answering "yes" to the prompt, or adding it to `with`) closes the gap.
 	AcknowledgedMissing []string `toml:"acknowledged_missing,omitempty"`
-}
-
-// Integration hosting modes. Stored as the value in Pin.Integrations and
-// forwarded into the container so claude-exec can wire the right transport.
-const (
-	// IntegrationAuto probes the host server and falls back to a
-	// container-local instance if it's unreachable. The default.
-	IntegrationAuto = "auto"
-	// IntegrationHost requires the host server: use http and warn loudly
-	// if it's unreachable rather than silently falling back.
-	IntegrationHost = "host"
-	// IntegrationLocal always uses the container-local instance and never
-	// probes the host.
-	IntegrationLocal = "local"
-	// IntegrationOff disables the integration entirely (no MCP wiring).
-	IntegrationOff = "off"
-)
-
-// IntegrationMode returns the configured hosting mode for the given
-// integration id, defaulting to IntegrationAuto when unset or unknown.
-func (p Pin) IntegrationMode(id string) string {
-	switch p.Integrations[id] {
-	case IntegrationHost:
-		return IntegrationHost
-	case IntegrationLocal:
-		return IntegrationLocal
-	case IntegrationOff:
-		return IntegrationOff
-	default:
-		return IntegrationAuto
-	}
 }
 
 // LLMSpec captures the user's LLM-provider choice for harnesses that
@@ -219,14 +173,9 @@ type LLMAuth struct {
 }
 
 // HasSecrets reports whether the pin holds credential material that must
-// not reach version control: a pasted LLM API key, or any cached prereq
-// entry (prereq subtables exist to cache minted tokens — treat all of
-// them as secret-bearing).
+// not reach version control — today, a pasted LLM API key.
 func (p Pin) HasSecrets() bool {
-	if p.LLM != nil && p.LLM.Auth != nil && p.LLM.Auth.Value != "" {
-		return true
-	}
-	return len(p.Prereqs) > 0
+	return p.LLM != nil && p.LLM.Auth != nil && p.LLM.Auth.Value != ""
 }
 
 // IsEmpty reports whether the pin carries any data worth saving.
@@ -237,7 +186,7 @@ func (p Pin) IsEmpty() bool {
 		len(p.With) == 0 && len(p.No) == 0 && len(p.Extensions) == 0 && len(p.Mounts) == 0 &&
 		!p.NoYolo && !p.StripPinnedModels &&
 		p.LLM == nil &&
-		len(p.Prereqs) == 0 && len(p.Env) == 0 && len(p.Integrations) == 0 &&
+		len(p.Env) == 0 &&
 		p.Hooks == nil && p.Identity == nil
 }
 
@@ -258,7 +207,7 @@ func Load(path string) (*Pin, error) {
 
 // Save writes a Pin to path as TOML with mode 0600.
 //
-// Map keys (Prereqs, Env) are emitted in sorted order so the file produces
+// Map keys (Env) are emitted in sorted order so the file produces
 // stable diffs across reorderings. This is done by walking the maps in
 // sorted order and constructing the TOML by hand for those sections;
 // scalar/list fields use the encoder.
@@ -305,33 +254,11 @@ func Save(path string, p *Pin) error {
 		return fmt.Errorf("encode pin scalars: %w", err)
 	}
 
-	// Prereqs subtables in sorted order.
-	if len(p.Prereqs) > 0 {
-		keys := sortedKeys(p.Prereqs)
-		for _, prereqID := range keys {
-			b.WriteString("\n[prereqs.")
-			b.WriteString(prereqID)
-			b.WriteString("]\n")
-			innerKeys := sortedKeys(p.Prereqs[prereqID])
-			for _, k := range innerKeys {
-				fmt.Fprintf(&b, "%s = %q\n", k, p.Prereqs[prereqID][k])
-			}
-		}
-	}
-
 	// Env table in sorted order.
 	if len(p.Env) > 0 {
 		b.WriteString("\n[env]\n")
 		for _, k := range sortedKeys(p.Env) {
 			fmt.Fprintf(&b, "%s = %q\n", k, p.Env[k])
-		}
-	}
-
-	// Integrations table in sorted order (id = "mode").
-	if len(p.Integrations) > 0 {
-		b.WriteString("\n[integrations]\n")
-		for _, k := range sortedKeys(p.Integrations) {
-			fmt.Fprintf(&b, "%s = %q\n", k, p.Integrations[k])
 		}
 	}
 

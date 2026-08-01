@@ -92,19 +92,18 @@ func runReconfigureCommand(cmd *cobra.Command, _ []string) error {
 		oldContainerName = ""
 	}
 
-	// 4. Build the wizard seed: preserve tokens + custom workspace tweaks,
-	//    clear all fields the wizard is responsible for (harness, profile,
-	//    shell, extensions, LLM, integrations). wizard.Run starts with
-	//    `pin := in.Initial` and only overwrites the fields it asks about,
-	//    so Prereqs and Env flow through untouched by design.
+	// 4. Build the wizard seed: preserve custom workspace tweaks, clear all
+	//    fields the wizard is responsible for (harness, profile, shell,
+	//    extensions, LLM). wizard.Run starts with `pin := in.Initial` and
+	//    only overwrites the fields it asks about, so Env flows through
+	//    untouched by design.
 	seed := config.Pin{
-		Prereqs:           oldPin.Prereqs,           // minted API keys, project/team IDs, etc.
 		Env:               oldPin.Env,               // custom host→container env forwarding
 		With:              oldPin.With,              // per-workspace feature additions
 		No:                oldPin.No,                // per-workspace feature removals
 		StripPinnedModels: oldPin.StripPinnedModels, // keep/strip choice for pinned subagent models
-		// Harness, Profile, Shell, Extensions, LLM, Integrations: all zero
-		// so the wizard asks about them from scratch.
+		// Harness, Profile, Shell, Extensions, LLM: all zero so the wizard
+		// asks about them from scratch.
 	}
 
 	// 5. Run the wizard with the seed as starting state.

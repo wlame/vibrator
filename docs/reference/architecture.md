@@ -27,9 +27,7 @@ code is a single Go module (`github.com/wlame/vibrator`) with a thin `main` and 
 | `internal/docker` | A `Client` interface over the `docker` CLI (production + mock). |
 | `internal/runtime` | Docker socket auto-detection across runtimes. |
 | `internal/workspace` | Variant fingerprint, image/container/hostname naming. |
-| `internal/integration` | Integration registry + runtimes (process / docker / compose) + [serena](../integrations/serena.md)/[claude-mem](../integrations/claude-mem.md). |
 | `internal/hostprobe` | Scans the host for installed harness plugins. |
-| `internal/prereq` | Host-side prereq verifiers/bootstrappers (HTTP/command/file probes; claude-mem). |
 | `internal/localprovider` | Ollama / LM Studio lifecycle. |
 | `internal/pinned` | The single source of truth for every external download vibrator bakes into an image: exact version + hardcoded SHA-256 checksum per architecture. |
 | `internal/mount` | Parses, validates, and fingerprints `--mount` / `.vb mounts` entries. Pure — no `internal/docker` import. |
@@ -51,9 +49,8 @@ flowchart TD
     E --> F[persist .vb + gitignore]
     F --> G[resolve dockerfile + workspace specs]
     G --> H[fingerprint → image tag + container name]
-    H --> I[integration readiness checks]
-    I --> J[ensure local LLM provider running]
-    J --> K[resolveAndLaunch: build / run / exec]
+    H --> I[ensure local LLM provider running]
+    I --> J[resolveAndLaunch: build / run / exec]
 ```
 
 Each step is a small function in `internal/app`. The terminal operations (build, run, exec,
@@ -95,10 +92,9 @@ agree.
 | an extension / MCP / skill | drop a `.md` file under `extensions/<harness>/` |
 | a harness | implement the `Harness` interface + register it (PR) |
 | a feature | append a `Feature` (with Dockerfile fragment) to the registry |
-| an integration | add a descriptor that self-registers, with `LaunchChecks` |
 
 ## Related pages
 
 - [What happens on build](../lifecycle/build.md) / [on start](../lifecycle/startup.md).
 - [Harnesses](../guides/harnesses.md) · [Features](features.md) ·
-  [Extensions](../guides/extensions.md) · [Integrations](../guides/integrations.md).
+  [Extensions](../guides/extensions.md).

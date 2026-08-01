@@ -720,10 +720,10 @@ func envPairs(env []EnvVar) []string {
 // against both `docker run` and `docker exec` in exactly that sudo-wrapped
 // configuration.
 //
-// Exported so callers outside this package that assemble their own
-// `docker run` argv directly (e.g. integration.DockerRuntime, which has no
-// docker.Client of its own) can reuse this exact mechanism instead of
-// duplicating tempfile-permission-and-cleanup logic.
+// Exported so a caller outside this package that assembles its own
+// `docker run` argv directly — with no docker.Client of its own — can
+// reuse this exact mechanism instead of duplicating the
+// tempfile-permission-and-cleanup logic.
 //
 // Rejects any value containing '\n': the env-file format is one NAME=VALUE
 // pair per line, so an embedded newline would split a single value across

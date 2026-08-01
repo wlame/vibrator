@@ -363,7 +363,7 @@ func TestGolden(t *testing.T) {
 				Harness:         hrn(t, "codex"),
 				Profile:         "backend",
 				Shell:           "zsh",
-				Features:        feats(t, "python", "go", "node", "postgres-client", "gh", "ralphex"),
+				Features:        feats(t, "python", "go", "node", "postgres-client", "gh", "gopls-lsp", "pyright-lsp", "ralphex"),
 				HostUID:         1000,
 				HostGID:         1000,
 				Username:        "vibrate",
@@ -418,7 +418,7 @@ func TestGolden(t *testing.T) {
 				Harness:         hrn(t, "opencode"),
 				Profile:         "frontend",
 				Shell:           "bash",
-				Features:        feats(t, "node", "playwright"),
+				Features:        feats(t, "node", "playwright", "typescript-lsp"),
 				HostUID:         1000,
 				HostGID:         1000,
 				Username:        "vibrate",
@@ -833,10 +833,10 @@ func TestGenerate_EmitsVibratorHarnessEnv(t *testing.T) {
 	mustContain(t, string(out), `ENV VIBRATOR_HARNESS="claude-code"`)
 }
 
-// TestGenerate_CopiesIntegrationsManifest pins the COPY directive
-// for the build-time manifest. Without it, /etc/vibrator/integrations.json
-// is missing in the image and claude-exec.sh's loop silently no-ops.
-func TestGenerate_CopiesIntegrationsManifest(t *testing.T) {
+// /etc/vibrator holds the build-ID marker that `vibrate variants` and
+// manual debugging read. The mkdir must survive even though nothing else
+// is COPYed into that directory any more.
+func TestGenerate_CreatesVibratorEtcDir(t *testing.T) {
 	out, err := dockerfile.Generate(dockerfile.Spec{
 		Harness: hrn(t, "claude-code"),
 		Shell:   "zsh",
@@ -846,8 +846,8 @@ func TestGenerate_CopiesIntegrationsManifest(t *testing.T) {
 		t.Fatalf("Generate: %v", err)
 	}
 	s := string(out)
-	mustContain(t, s, "COPY integrations.json /etc/vibrator/integrations.json")
 	mustContain(t, s, "RUN mkdir -p /etc/vibrator")
+	mustContain(t, s, "/etc/vibrator/build")
 }
 
 // TestGenerate_BakesYoloEnv pins the two build-time defaults that drive the

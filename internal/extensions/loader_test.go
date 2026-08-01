@@ -104,9 +104,6 @@ Run the docker-compose stack...
 	if len(e.Deps.Features) != 2 || e.Deps.Features[0] != "node" {
 		t.Errorf("Deps.Features = %v", e.Deps.Features)
 	}
-	if e.Prereq != "claude-mem-server-beta" {
-		t.Errorf("Prereq = %q", e.Prereq)
-	}
 	if e.Auth == nil || e.Auth.Env != "CLAUDE_MEM_SERVER_BETA_API_KEY" {
 		t.Errorf("Auth = %+v", e.Auth)
 	}

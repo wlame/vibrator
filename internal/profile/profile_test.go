@@ -103,8 +103,11 @@ func TestResolve_BackendProfile(t *testing.T) {
 }
 
 func TestResolve_LayersWithAndNo(t *testing.T) {
-	// Backend + --with=playwright - --no=go
-	got, err := Backend.Resolve([]string{"playwright"}, []string{"go"})
+	// Backend + --with=playwright - --no=go. gopls-lsp is also dropped:
+	// it depends on go, and the resolver's conflict policy auto-re-enables
+	// a dep rather than failing — so removing go alone would silently bring
+	// it back. See TestResolve_NoGoAloneKeepsGoViaLSP for that case.
+	got, err := Backend.Resolve([]string{"playwright"}, []string{"go", "gopls-lsp"})
 	if err != nil {
 		t.Fatalf("Resolve: %v", err)
 	}
@@ -121,5 +124,32 @@ func TestResolve_LayersWithAndNo(t *testing.T) {
 	// playwright→node, so node should be auto-enabled.
 	if !enabled["node"] {
 		t.Errorf("expected node to be auto-enabled (playwright dep), got %v", got.Enabled)
+	}
+}
+
+// The backend profile ships gopls-lsp, which depends on the go toolchain.
+// `--no=go` on its own therefore does NOT produce a Go-free image: the dep
+// walk pulls go back in and reports it via AutoEnabled so the caller can
+// warn. This locks that (surprising but deliberate) interaction.
+func TestResolve_NoGoAloneKeepsGoViaLSP(t *testing.T) {
+	got, err := Backend.Resolve(nil, []string{"go"})
+	if err != nil {
+		t.Fatalf("Resolve: %v", err)
+	}
+	enabled := make(map[string]bool)
+	for _, id := range got.Enabled {
+		enabled[id] = true
+	}
+	if !enabled["go"] {
+		t.Fatalf("expected go re-enabled as a gopls-lsp dep, got %v", got.Enabled)
+	}
+	var autoGo bool
+	for _, id := range got.AutoEnabled {
+		if id == "go" {
+			autoGo = true
+		}
+	}
+	if !autoGo {
+		t.Errorf("go was re-enabled but not reported in AutoEnabled %v — the caller can't warn", got.AutoEnabled)
 	}
 }

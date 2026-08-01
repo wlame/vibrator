@@ -12,7 +12,6 @@ import (
 	"github.com/wlame/vibrator/internal/docker"
 	"github.com/wlame/vibrator/internal/extensions"
 	_ "github.com/wlame/vibrator/internal/harness/all" // register built-in harnesses
-	"github.com/wlame/vibrator/internal/prereq"
 )
 
 // --- resolveAPIKey --------------------------------------------------------
@@ -387,143 +386,6 @@ func TestBuildContainerEnv_UnknownHarnessErrors(t *testing.T) {
 	}
 }
 
-// --- buildClaudeMemEnv -------------------------------------------------------
-
-func TestBuildClaudeMemEnv_ReturnsNilWithoutPrereqs(t *testing.T) {
-	// Pin has no bootstrapped claude-mem prereqs → nothing to forward.
-	got := buildClaudeMemEnv(config.Pin{Harness: "claude-code"})
-	if len(got) != 0 {
-		t.Errorf("expected nil env with no prereqs, got %v", got)
-	}
-}
-
-func TestBuildClaudeMemEnv_ReturnsNilWithoutAdminConfig(t *testing.T) {
-	// Prereqs present but no admin config file → can't learn ServerURL.
-	tmp := t.TempDir()
-	t.Setenv("VIBRATOR_CLAUDE_MEM_CONFIG", filepath.Join(tmp, "missing.toml"))
-
-	pin := config.Pin{
-		Prereqs: map[string]map[string]string{
-			prereq.ClaudeMemPrereqID: {"api_key": "cmem_abc", "team_id": "t1", "project_id": "p1"},
-		},
-	}
-	got := buildClaudeMemEnv(pin)
-	if len(got) != 0 {
-		t.Errorf("expected nil env when admin config missing, got %v", got)
-	}
-}
-
-func TestBuildClaudeMemEnv_ReturnsNilWhenServerURLEmpty(t *testing.T) {
-	// Admin config present but ServerURL is blank → incomplete config.
-	tmp := t.TempDir()
-	cfgPath := filepath.Join(tmp, "claude-mem.toml")
-	mustWriteFileDirect(cfgPath, `runtime = "server-beta"`+"\n")
-	t.Setenv("VIBRATOR_CLAUDE_MEM_CONFIG", cfgPath)
-
-	pin := config.Pin{
-		Prereqs: map[string]map[string]string{
-			prereq.ClaudeMemPrereqID: {"api_key": "cmem_abc"},
-		},
-	}
-	got := buildClaudeMemEnv(pin)
-	if len(got) != 0 {
-		t.Errorf("expected nil env when ServerURL empty, got %v", got)
-	}
-}
-
-// A prereq entry present but with an empty map counts as "not cached" —
-// buildClaudeMemEnv must not attempt to load the admin config at all in
-// that case (the len(cached) == 0 guard).
-func TestBuildClaudeMemEnv_ReturnsNilWhenPrereqMapEmpty(t *testing.T) {
-	pin := config.Pin{
-		Prereqs: map[string]map[string]string{
-			prereq.ClaudeMemPrereqID: {},
-		},
-	}
-	got := buildClaudeMemEnv(pin)
-	if len(got) != 0 {
-		t.Errorf("expected nil env when the cached prereq map is empty, got %v", got)
-	}
-}
-
-func TestBuildClaudeMemEnv_ForwardsAllFields(t *testing.T) {
-	// Full admin config + full bootstrap result → all CLAUDE_MEM_* vars emitted.
-	tmp := t.TempDir()
-	cfgPath := filepath.Join(tmp, "claude-mem.toml")
-	mustWriteFileDirect(cfgPath, `runtime = "server-beta"`+"\n"+
-		`server_url = "http://host.docker.internal:37877"`+"\n")
-	t.Setenv("VIBRATOR_CLAUDE_MEM_CONFIG", cfgPath)
-
-	pin := config.Pin{
-		Prereqs: map[string]map[string]string{
-			prereq.ClaudeMemPrereqID: {
-				"api_key":    "cmem_testkey",
-				"team_id":    "team-42",
-				"project_id": "proj-99",
-			},
-		},
-	}
-	got := buildClaudeMemEnv(pin)
-	env := make(map[string]string, len(got))
-	for _, e := range got {
-		env[e.Name] = e.Value
-	}
-
-	wants := map[string]string{
-		"CLAUDE_MEM_RUNTIME":                "server-beta",
-		"CLAUDE_MEM_SERVER_BETA_URL":        "http://host.docker.internal:37877",
-		"CLAUDE_MEM_SERVER_BETA_API_KEY":    "cmem_testkey",
-		"CLAUDE_MEM_SERVER_BETA_TEAM_ID":    "team-42",
-		"CLAUDE_MEM_SERVER_BETA_PROJECT_ID": "proj-99",
-	}
-	for name, want := range wants {
-		if got := env[name]; got != want {
-			t.Errorf("env %s = %q, want %q", name, got, want)
-		}
-	}
-}
-
-func TestBuildClaudeMemEnv_SkipsMissingOptionalFields(t *testing.T) {
-	// Bootstrap result has only api_key (team/project not yet minted) — the
-	// function must not emit empty-string entries for the absent fields.
-	tmp := t.TempDir()
-	cfgPath := filepath.Join(tmp, "claude-mem.toml")
-	mustWriteFileDirect(cfgPath, `runtime = "server-beta"`+"\n"+
-		`server_url = "http://host.docker.internal:37877"`+"\n")
-	t.Setenv("VIBRATOR_CLAUDE_MEM_CONFIG", cfgPath)
-
-	pin := config.Pin{
-		Prereqs: map[string]map[string]string{
-			prereq.ClaudeMemPrereqID: {"api_key": "cmem_only"},
-		},
-	}
-	got := buildClaudeMemEnv(pin)
-	env := make(map[string]string, len(got))
-	for _, e := range got {
-		env[e.Name] = e.Value
-	}
-
-	if _, ok := env["CLAUDE_MEM_SERVER_BETA_TEAM_ID"]; ok {
-		t.Error("TEAM_ID should not be emitted when absent from bootstrap result")
-	}
-	if _, ok := env["CLAUDE_MEM_SERVER_BETA_PROJECT_ID"]; ok {
-		t.Error("PROJECT_ID should not be emitted when absent from bootstrap result")
-	}
-	if env["CLAUDE_MEM_SERVER_BETA_API_KEY"] != "cmem_only" {
-		t.Errorf("API_KEY = %q, want cmem_only", env["CLAUDE_MEM_SERVER_BETA_API_KEY"])
-	}
-}
-
-// mustWriteFileDirect writes body to path unconditionally, creating parent dirs.
-func mustWriteFileDirect(path, body string) {
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		panic("mustWriteFileDirect mkdir: " + err.Error())
-	}
-	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
-		panic("mustWriteFileDirect write: " + err.Error())
-	}
-}
-
 // --- readOAuthTokenFile -----------------------------------------------------
 
 func TestReadOAuthTokenFile_MissingHomeReturnsEmpty(t *testing.T) {
@@ -586,26 +448,17 @@ func TestYoloEnvVar(t *testing.T) {
 
 // TestBuild_OrderMatchesRunContainer pins the append order Build's doc
 // comment promises — WORKSPACE_PATH first, then the harness/auth/LLM/
-// identity vars from buildContainerEnv, then the claude-mem block, then the
-// YOLO override LAST. This is the risk the internal/app characterization
-// test's renderRunSpec canNOT catch: it sorts Env before comparing, so a
-// reordering here would slip through byte-identical goldens while still
-// changing real behaviour (the in-container shell alias reads
-// VIBRATOR_YOLO_ARGS from the environment, and docker/exec pass env in argv
-// order — see YoloEnvVar's doc comment for why it must win last).
+// identity vars from buildContainerEnv, then the YOLO override LAST. This
+// is the risk the internal/app characterization test's renderRunSpec
+// canNOT catch: it sorts Env before comparing, so a reordering here would
+// slip through byte-identical goldens while still changing real behaviour
+// (the in-container shell alias reads VIBRATOR_YOLO_ARGS from the
+// environment, and docker/exec pass env in argv order — see YoloEnvVar's
+// doc comment for why it must win last).
 func TestBuild_OrderMatchesRunContainer(t *testing.T) {
-	tmp := t.TempDir()
-	cfgPath := filepath.Join(tmp, "claude-mem.toml")
-	mustWriteFileDirect(cfgPath, `runtime = "server-beta"`+"\n"+
-		`server_url = "http://host.docker.internal:37877"`+"\n")
-	t.Setenv("VIBRATOR_CLAUDE_MEM_CONFIG", cfgPath)
-
 	pin := config.Pin{
 		Harness: "claude-code",
 		Env:     map[string]string{"A_CUSTOM_VAR": "v"},
-		Prereqs: map[string]map[string]string{
-			prereq.ClaudeMemPrereqID: {"api_key": "cmem_testkey"},
-		},
 	}
 
 	got, err := Build(pin, nil, "/workspace/proj", false)
@@ -627,21 +480,22 @@ func TestBuild_OrderMatchesRunContainer(t *testing.T) {
 		t.Errorf("VIBRATOR_YOLO_ARGS = %q, want the claude-code bypass args (noYolo=false)", last.Value)
 	}
 
-	// The claude-mem block must land strictly BEFORE the trailing YOLO
-	// entry — it is appended after buildContainerEnv's output but before
-	// the YOLO override.
-	claudeMemIdx := -1
+	// buildContainerEnv's output must land strictly BETWEEN the leading
+	// WORKSPACE_PATH and the trailing YOLO override — not merely "present".
+	// Without this the test would still pass if the middle block were
+	// appended after the override.
+	customIdx := -1
 	for i, e := range got {
-		if e.Name == "CLAUDE_MEM_SERVER_BETA_API_KEY" {
-			claudeMemIdx = i
+		if e.Name == "A_CUSTOM_VAR" {
+			customIdx = i
 		}
 	}
-	if claudeMemIdx == -1 {
-		t.Fatal("expected CLAUDE_MEM_SERVER_BETA_API_KEY in the assembled env")
+	if customIdx == -1 {
+		t.Fatal("expected A_CUSTOM_VAR in the assembled env")
 	}
-	if claudeMemIdx >= len(got)-1 {
-		t.Errorf("claude-mem entry at index %d must come before the trailing YOLO entry (index %d)",
-			claudeMemIdx, len(got)-1)
+	if customIdx == 0 || customIdx >= len(got)-1 {
+		t.Errorf("pin.Env entry at index %d must sit between WORKSPACE_PATH (0) and the trailing YOLO entry (index %d)",
+			customIdx, len(got)-1)
 	}
 }
 
@@ -658,7 +512,7 @@ func TestBuild_NoYoloStillLast(t *testing.T) {
 }
 
 // A propagated buildContainerEnv error (unknown harness) must short-circuit
-// Build before WORKSPACE_PATH/claude-mem/YOLO are ever assembled.
+// Build before WORKSPACE_PATH/YOLO are ever assembled.
 func TestBuild_PropagatesContainerEnvError(t *testing.T) {
 	_, err := Build(config.Pin{Harness: "not-a-real-harness"}, nil, "/ws", false)
 	if err == nil {

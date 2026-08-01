@@ -358,12 +358,7 @@ RUN chmod 0755 /usr/local/bin/kimicode-materialize
 	}
 
 	b.WriteString(`
-# --- integrations manifest (per-harness wiring; data-driven probes) ---
-# Generated at build time from the integrations registry filtered by
-# the harness being built. claude-exec.sh reads this file on every
-# shell entry to refresh MCP transport + env state.
 RUN mkdir -p /etc/vibrator
-COPY integrations.json /etc/vibrator/integrations.json
 `)
 	// Build ID written at image-build time. Check with:
 	//   cat /etc/vibrator/build             (inside container)

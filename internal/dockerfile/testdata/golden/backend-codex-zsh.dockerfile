@@ -4,7 +4,7 @@
 # Harness:  codex (OpenAI Codex)
 # Profile:  backend
 # Shell:    zsh
-# Features: python,go,node,postgres-client,gh,ralphex
+# Features: python,go,node,postgres-client,gh,gopls-lsp,pyright-lsp,ralphex
 # Extensions:  (none)
 #
 # Reproduce this Dockerfile with:
@@ -92,12 +92,7 @@ RUN chmod 0755 /usr/local/bin/claude-exec
 COPY scripts/codex-materialize.sh /usr/local/bin/codex-materialize
 RUN chmod 0755 /usr/local/bin/codex-materialize
 
-# --- integrations manifest (per-harness wiring; data-driven probes) ---
-# Generated at build time from the integrations registry filtered by
-# the harness being built. claude-exec.sh reads this file on every
-# shell entry to refresh MCP transport + env state.
 RUN mkdir -p /etc/vibrator
-COPY integrations.json /etc/vibrator/integrations.json
 RUN echo "2026-05-27-1558" > /etc/vibrator/build
 
 
@@ -222,6 +217,16 @@ RUN curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
  && rm -rf /var/lib/apt/lists/* \
  && gh --version
 
+# --- feature: gopls-lsp (gopls (Go LSP)) ---
+RUN GOBIN=/usr/local/bin go install golang.org/x/tools/gopls@v0.23.0 \
+ && go clean -cache -modcache \
+ && gopls version
+
+# --- feature: pyright-lsp (basedpyright (Python LSP)) ---
+RUN uv tool install basedpyright==1.39.9 \
+ && basedpyright --version \
+ && command -v basedpyright-langserver
+
 # --- feature: ralphex (ralphex) ---
 RUN ARCH=$(dpkg --print-architecture) && \
     if [ "$ARCH" = "amd64" ]; then URL="https://github.com/umputun/ralphex/releases/download/v1.0.1/ralphex_1.0.1_linux_amd64.tar.gz"; SUM="81147b7552f8e4b5b0f1ea27f4b27c5b5adaec61f0d275c9eb0ab4f2cc2857c6"; else URL="https://github.com/umputun/ralphex/releases/download/v1.0.1/ralphex_1.0.1_linux_arm64.tar.gz"; SUM="2ba0d947049892b10614831be5a4c8494e67b586ca02bc99a3e2f50c5af1d4d3"; fi && \
@@ -340,7 +345,7 @@ ENV OPENAI_API_KEY=""
 # Variant metadata — readable from inside the container.
 ENV VIBRATOR_HARNESS="codex"
 ENV VIBRATOR_PROFILE="backend"
-ENV VIBRATOR_FEATURES_LIST="python,go,node,postgres-client,gh,ralphex"
+ENV VIBRATOR_FEATURES_LIST="python,go,node,postgres-client,gh,gopls-lsp,pyright-lsp,ralphex"
 ENV VIBRATOR_EXTENSIONS_LIST="(none)"
 ENV VIBRATOR_VERSION="test-1.0"
 ENV VIBRATOR_BUILD_ID="2026-05-27-1558"
@@ -354,7 +359,7 @@ LABEL vibrator.build_id="2026-05-27-1558"
 LABEL vibrator.harness="codex"
 LABEL vibrator.profile="backend"
 LABEL vibrator.shell="zsh"
-LABEL vibrator.features="python,go,node,postgres-client,gh,ralphex"
+LABEL vibrator.features="python,go,node,postgres-client,gh,gopls-lsp,pyright-lsp,ralphex"
 LABEL vibrator.extensions="(none)"
 
 

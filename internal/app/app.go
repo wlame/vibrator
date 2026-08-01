@@ -1,7 +1,6 @@
 // Package app is the orchestrator that powers the top-level `vibrate`
 // command. It glues all the pieces together — flag resolution, .vb
-// loading, the wizard, prereq probes, local LLM provider startup,
-// build, run, and exec.
+// loading, the wizard, local LLM provider startup, build, run, and exec.
 //
 // # Decision tree
 //
@@ -20,9 +19,9 @@
 //
 // app is the topmost internal package. It imports everything below (config,
 // containerctl, containerenv, containeruser, docker, dockerfile, extensions,
-// feature, harness, harnesslogin, hooktools, hostprobe, integration,
-// launchtarget, localprovider, lockfile, mount, profile, volumeset, wizard,
-// workspace). Nothing internal imports app.
+// feature, harness, harnesslogin, hooktools, hostprobe, launchtarget,
+// localprovider, lockfile, mount, profile, volumeset, wizard, workspace).
+// Nothing internal imports app.
 package app
 
 import (
@@ -347,15 +346,12 @@ func Run(ctx context.Context, opts Options) error {
 	printLaunchPlan(opts.Stderr, wsDir, imageTag, containerName, &pin)
 
 	// 8b. Construct the docker client and confirm the daemon actually answers
-	//     BEFORE any step that can touch docker — including step 9 below.
-	//     runIntegrationReadiness's FixNow path (the claude-mem bootstrap)
-	//     runs its own untimed `docker run` psql calls
-	//     (internal/prereq/claudemem.go), so if the preflight ran after step
-	//     9 (as it used to, alongside the old step-11 client construction), a
-	//     hung daemon (suspended Colima/Docker Desktop VM) would hang inside
-	//     that bootstrap instead of failing here with a clean error. The
-	//     client is reused by resolveAndLaunch at step 11 — no second
-	//     construction.
+	//     BEFORE any step that can touch docker. Doing it here rather than
+	//     inside resolveAndLaunch means a suspended Docker VM (Colima,
+	//     Docker Desktop) fails with one clean error at a predictable point,
+	//     instead of hanging inside whichever later step happens to issue the
+	//     first untimed docker call. The client is reused by resolveAndLaunch
+	//     at step 10 — no second construction.
 	dockerCli, err := docker.NewCLIClient()
 	if err != nil {
 		return err
@@ -364,27 +360,12 @@ func Run(ctx context.Context, opts Options) error {
 		return err
 	}
 
-	// 9. Run integration readiness checks. Warns when an integration the
-	//    workspace uses is not fully configured; offers inline bootstrap for
-	//    fixable gaps. Never aborts the launch — a dormant integration is
-	//    better than blocking the user from reaching their container.
-	var pinDirty bool
-	pin, pinDirty, err = runIntegrationReadiness(ctx, pin, wsDir, opts)
-	if err != nil {
-		return err
-	}
-	if pinDirty {
-		if err := persistPin(pinPath, &pin, opts.Stderr); err != nil {
-			return fmt.Errorf("save .vb after inline bootstrap: %w", err)
-		}
-	}
-
-	// 10. Ensure local LLM provider is reachable, starting it if needed.
+	// 9. Ensure local LLM provider is reachable, starting it if needed.
 	if err := ensureLLMProviderRunning(ctx, pin, opts.Stderr); err != nil {
 		return err
 	}
 
-	// 11. Decision: container exists → reuse / image exists → run /
+	// 10. Decision: container exists → reuse / image exists → run /
 	//     neither → build then run.
 	return resolveAndLaunch(ctx, dockerCli, dfSpec, wsSpec, pin, wsDir, imageTag, containerName, opts)
 }

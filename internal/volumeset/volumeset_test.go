@@ -263,16 +263,15 @@ func TestJoinUnderRoot_RejectsEscape(t *testing.T) {
 	}
 }
 
-// ─── buildOptionalMounts (D6 + D7) ─────────────────────────────────────────
+// ─── buildOptionalMounts (D6) ──────────────────────────────────────────────
 
-func TestBuildOptionalMounts_NoAWSNoExtension_ReturnsEmpty(t *testing.T) {
+func TestBuildOptionalMounts_NoAWS_ReturnsEmpty(t *testing.T) {
 	tmp := t.TempDir()
 	t.Setenv("HOME", tmp)
 
-	var stderr bytes.Buffer
-	got := buildOptionalMounts("alice", nil, nil, "abc12345", &stderr)
+	got := buildOptionalMounts("alice", nil)
 	if len(got) != 0 {
-		t.Errorf("bare HOME + no extensions: want 0 mounts, got %d: %+v", len(got), got)
+		t.Errorf("bare HOME: want 0 mounts, got %d: %+v", len(got), got)
 	}
 }
 
@@ -281,8 +280,7 @@ func TestBuildOptionalMounts_AWSDirMountsReadOnly(t *testing.T) {
 	t.Setenv("HOME", tmp)
 	mustMkdirAll(t, filepath.Join(tmp, ".aws"))
 
-	var stderr bytes.Buffer
-	got := buildOptionalMounts("alice", nil, nil, "abc12345", &stderr)
+	got := buildOptionalMounts("alice", nil)
 
 	var found *docker.Volume
 	for i := range got {
@@ -308,8 +306,7 @@ func TestBuildOptionalMounts_GitconfigMountsReadOnly(t *testing.T) {
 	mustWriteFile(t, filepath.Join(tmp, ".gitconfig"),
 		"[user]\n  name = Alice\n  email = alice@example.com\n[init]\n  defaultBranch = main\n")
 
-	var stderr bytes.Buffer
-	got := buildOptionalMounts("alice", nil, nil, "abc12345", &stderr)
+	got := buildOptionalMounts("alice", nil)
 
 	var found *docker.Volume
 	for i := range got {
@@ -334,8 +331,7 @@ func TestBuildOptionalMounts_NoGitconfigNoMount(t *testing.T) {
 	tmp := t.TempDir()
 	t.Setenv("HOME", tmp)
 
-	var stderr bytes.Buffer
-	got := buildOptionalMounts("alice", nil, nil, "abc12345", &stderr)
+	got := buildOptionalMounts("alice", nil)
 	for _, v := range got {
 		if v.Container == "/home/alice/.gitconfig" {
 			t.Errorf("did not expect a gitconfig mount when host has none: %+v", v)
@@ -351,45 +347,11 @@ func TestBuildOptionalMounts_IdentitySuppressesGitconfigMount(t *testing.T) {
 	mustWriteFile(t, filepath.Join(tmp, ".gitconfig"), "[user]\n  email = real@private.tld\n")
 
 	identity := &config.Identity{Email: "alias@example.com"}
-	var stderr bytes.Buffer
-	got := buildOptionalMounts("alice", nil, identity, "abc12345", &stderr)
+	got := buildOptionalMounts("alice", identity)
 	for _, v := range got {
 		if v.Container == "/home/alice/.gitconfig" {
 			t.Errorf("host gitconfig must not be mounted when an identity alias is set: %+v", v)
 		}
-	}
-}
-
-func TestBuildOptionalMounts_ClaudeMemExtensionMountsCacheRW(t *testing.T) {
-	tmp := t.TempDir()
-	t.Setenv("HOME", tmp)
-
-	var stderr bytes.Buffer
-	got := buildOptionalMounts("alice", []string{"claude-mem"}, nil, "abc12345", &stderr)
-
-	wantHost := filepath.Join(tmp, ".cache", "vibrator", "claude-mem", "abc12345")
-	wantContainer := "/home/alice/.claude-mem/cache"
-
-	var found *docker.Volume
-	for i := range got {
-		if got[i].Container == wantContainer {
-			found = &got[i]
-		}
-	}
-	if found == nil {
-		t.Fatalf("expected %s mount, got %+v", wantContainer, got)
-	}
-	if found.Host != wantHost {
-		t.Errorf("host = %q, want %q", found.Host, wantHost)
-	}
-	if found.ReadOnly {
-		t.Error("claude-mem cache mount must be RW — the plugin writes to it")
-	}
-	// The mount-creation helper must have auto-created the host dir;
-	// otherwise the docker mount would silently create it as root and
-	// the unprivileged container user couldn't write there.
-	if !isDir(wantHost) {
-		t.Errorf("buildOptionalMounts should have created host cache dir %s", wantHost)
 	}
 }
 

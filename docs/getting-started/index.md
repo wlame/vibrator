@@ -22,7 +22,7 @@ New to Vibrator? Start here.
     ---
 
     The mental model: workspaces, variants, [harnesses](../guides/harnesses.md), profiles,
-    features, extensions, and integrations.
+    features and extensions.
 
 </div>
 

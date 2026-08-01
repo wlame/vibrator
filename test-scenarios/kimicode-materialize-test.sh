@@ -26,10 +26,8 @@ make_host() { # $1 = dir
 setup_world() { # $1 = temp root; container ~/.kimi-code = baked image state
     export HOME="$1/home"
     export VIBRATOR_KIMICODE_BAKED="$1/baked"
-    export VIBRATOR_MANIFEST="$1/none.json"
     export VIBRATOR_HARNESS=kimi-code
     mkdir -p "$HOME"
-    echo '[]' > "$VIBRATOR_MANIFEST"
     make_baked "$VIBRATOR_KIMICODE_BAKED"
     make_baked "$HOME/.kimi-code"
     mkdir -p "$HOME/.kimi-code/sessions"

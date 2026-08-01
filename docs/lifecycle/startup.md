@@ -19,9 +19,8 @@ flowchart TD
 
 !!! important "Entrypoint vs. exec"
     `docker exec` does **not** re-run the entrypoint. That's why per-session wiring
-    (integration transport probes, workspace `cd`, trust acceptance) lives in
-    `claude-exec` instead — so re-entering an already-running container still picks up
-    host-side changes.
+    (workspace `cd`, trust acceptance) lives in `claude-exec` instead — so re-entering
+    an already-running container still gets it.
 
 ---
 
@@ -56,7 +55,6 @@ The default command is the [harness](../guides/harnesses.md) CLI (or your shell 
 | D5a | `~/.claude/projects/<encoded-cwd>/` | same (scoped) | rw | claude-code |
 | D5b | `~/.claude/{file-history,sessions,tasks,paste-cache}` | same | rw | claude-code |
 | D6 | `~/.aws` | `~/.aws` | ro | dir exists |
-| D7 | `~/.cache/vibrator/claude-mem/<wsHash>` | `~/.claude-mem/cache` | rw | claude-mem extension selected |
 | D8 | host Docker socket | `/var/run/docker.sock` | rw | `--dind` |
 | D9 | gpg-agent extra-socket | `/gpg-agent-extra` | rw | gpg `extra-socket` configured |
 
@@ -80,10 +78,6 @@ collision):
 3. **[Extension](../guides/extensions.md) `auth.env` vars** — host values declared by selected extensions.
 4. **`[env]` overrides** from `.vb` — literal values, or `$NAME` indirection resolved
    against the host environment at run time.
-5. **`VIBRATOR_INTEGRATION_MODE_<ID>`** — your per-integration
-   [hosting mode](../guides/integrations.md#hosting-modes).
-6. **`CLAUDE_MEM_*`** — when [claude-mem](../integrations/claude-mem.md) is bootstrapped
-   for this workspace.
 
 See the [Environment variables reference](../reference/environment-variables.md) for the
 complete list.
@@ -113,25 +107,18 @@ to see what each step did. In order:
    both host and plugin hooks fire.
 7. **Ensure baseline files** — create empty `~/.claude.json` / `~/.claude/settings.json`
    if still missing.
-8. **claude-mem auth probe** — when `CLAUDE_MEM_RUNTIME=server-beta`, write
-   `~/.claude-mem/settings.json` from the forwarded env, probe `/healthz`, then
-   `POST /v1/events` with the bearer token and surface the result (`auth OK` /
-   `auth REJECTED`). See [claude-mem](../integrations/claude-mem.md).
-9. **Re-permission plugin hooks** — `chmod +x` every `*.sh` under `~/.claude/plugins/`
+8. **Re-permission plugin hooks** — `chmod +x` every `*.sh` under `~/.claude/plugins/`
    (bind mounts can strip the executable bit).
-10. **Link the GPG agent socket** — if `/gpg-agent-extra` is mounted, symlink it where gpg
+9. **Link the GPG agent socket** — if `/gpg-agent-extra` is mounted, symlink it where gpg
     expects, so `git commit -S` uses your host key without it ever leaving the host.
-11. **Prune per-profile MCPs** — drop `mcpServers` entries (playwright, serena, claude-mem)
-    whose feature isn't in `VIBRATOR_FEATURES_LIST`, so a lean profile doesn't spawn them.
-12. **Re-enable baked plugins** — merge plugins installed at build time back into
+10. **Prune per-profile MCPs** — drop `mcpServers` entries whose feature isn't in
+    `VIBRATOR_FEATURES_LIST`, so a lean profile doesn't spawn them.
+11. **Re-enable baked plugins** — merge plugins installed at build time back into
     `settings.json`'s `enabledPlugins` (step 6's host copy would otherwise hide them).
-13. **De-duplicate integration MCPs** — disable any Claude Code plugin whose name collides
-    with an integration-managed MCP, so the host-aware integration is the single source.
-14. **Skip hooks needing a missing tool** — strip any hook whose command shells out to a
-    tool that isn't on `PATH` (checked with `command -v`), logging which tools were skipped.
-    Stops node/python hooks from erroring on every event under a lean profile. See
-    [Missing-tool hooks](#missing-tool-hooks).
-15. **Drop the readiness sentinel** — `touch /tmp/.vibrator-entrypoint-done` (used by
+12. **Disable unrunnable hooks** — strip any hook this container cannot execute: a
+    command not on `PATH`, or a script path that doesn't exist here. Prints one line
+    naming each. See [Unrunnable hooks](#unrunnable-hooks).
+13. **Drop the readiness sentinel** — `touch /tmp/.vibrator-entrypoint-done` (used by
     [`--login`](../guides/authentication.md#vibrate-login)), then `exec "$@"`.
 
 ---
@@ -140,25 +127,14 @@ to see what each step did. In order:
 
 `claude-exec` runs on *every* session entry — it's the `CMD` prefix on `docker run` and the
 exec command on every `docker exec`. It refreshes anything that can change between
-sessions, then execs your real command. It uses no `set -e` (a probe failure must never
-block your shell). In order:
+sessions, then execs your real command. It uses no `set -e` — nothing it does is
+important enough to stop your shell from starting. In order:
 
 1. **Accept the workspace trust dialog** — set
    `projects[<workspace>].hasTrustDialogAccepted = true` in `~/.claude.json` (the
    workspace is the whole point of the container).
-2. **Process the integrations manifest** — for each entry in
-   `/etc/vibrator/integrations.json` matching the current harness, resolve its
-   [hosting mode](../guides/integrations.md#hosting-modes) and wire the MCP transport into
-   `~/.claude.json`:
-    - **`off`** — remove the entry.
-    - **`local`** — write the stdio command unconditionally.
-    - **`host`** — write the http entry; warn loudly (no fallback) if unreachable.
-    - **`auto`** (default) — probe the http URL; on success write http, otherwise fall back
-      to stdio with a visible warning.
-
-    Any env vars the entry declares are exported into the session.
-3. **`cd` to the workspace** — re-applied here because `docker exec` skips the entrypoint.
-4. **`exec "$@"`** — replace the wrapper with the harness CLI (or your shell).
+2. **`cd` to the workspace** — re-applied here because `docker exec` skips the entrypoint.
+3. **`exec "$@"`** — replace the wrapper with the harness CLI (or your shell).
 
 ### Shell rc and the welcome banner
 
@@ -176,12 +152,25 @@ After `claude-exec` execs your shell, its rc file (`~/.bashrc` / `~/.zshrc` /
 
 ---
 
-## Missing-tool hooks
+## Unrunnable hooks
 
-Claude Code hooks are shell commands in `~/.claude/settings.json`. If a hook shells out to a
-tool the image doesn't install — e.g. a `node`-based formatter hook under the `minimal`
-[profile](../reference/profiles.md) — it fails on **every** matching event with
-`node: not found`. Vibrator handles this on two independent levels:
+Claude Code hooks are shell commands in `~/.claude/settings.json`. A hook that cannot run
+fails on **every** matching event, and each failure lands in the agent's transcript. There
+are two distinct causes:
+
+- **Missing tool** — the command needs something the image doesn't install, e.g. a
+  `node`-based formatter hook under the `minimal` [profile](../reference/profiles.md):
+  `node: not found`.
+- **Dangling path** — the tool exists, but the *script* doesn't. A host hook can point
+  anywhere on your disk: `python3 ~/.claude/hooks/fmt.py` becomes
+  `can't open file '/home/you/.claude/hooks/fmt.py'` inside the container.
+
+Two mechanisms already rescue the recoverable cases: the entrypoint rewrites
+`/Users/<you>/.claude/` hook paths to the container's `$HOME/.claude/`, and the claude-code
+harness bind-mounts your `~/.claude/hooks` directory read-only (D4 above). So a hook living
+under `~/.claude/` generally keeps working. What's left is the genuinely unreachable.
+
+Vibrator handles that on two independent levels:
 
 **At launch (host).** Before building or running, `vibrate` scans your host
 `~/.claude/settings.json` for hooks that need a tool not in the resolved
@@ -198,12 +187,22 @@ tool the image doesn't install — e.g. a `node`-based formatter hook under the 
   not asked again for that tool.
 - Non-interactive runs (CI, pipes) just print a one-line warning and continue.
 
-**At runtime (container).** The [entrypoint](#2-the-entrypoint-entrypointsh) strips any hook
-whose tool isn't actually on `PATH`, so the agent never sees the per-event error. Because it
-checks real availability (`command -v`), a tool installed by some other means is respected.
-This layer also covers hooks installed by plugins/extensions and non-interactive runs. Set
-`VIBRATOR_VERBOSE=1` (or watch for the one-line `hooks: skipped …` summary) to see what was
-removed.
+**At runtime (container).** The [entrypoint](#2-the-entrypoint-entrypointsh) disables any
+hook it cannot run — checking real `PATH` availability (`command -v`) *and* the existence
+of each path-shaped argument — then prints one line naming what went:
+
+```
+[vibrator] hooks: disabled 2 hook(s) that cannot run here:
+             - script not found: /home/you/dev/tools/lint.py
+             - command not found: bun
+```
+
+This layer also covers hooks installed by plugins and extensions, and non-interactive runs.
+
+The guard is deliberately biased toward **keeping** hooks: when a token can't be resolved —
+an unexpanded variable like `$MY_PLUGIN_ROOT/hook.sh`, or a shell construct — the hook is
+left alone. A false positive silently removes something you wanted; a false negative just
+leaves the existing noise in place.
 
 The two layers are independent: the launch prompt offers the *install* path; the entrypoint
 guard is the always-on safety net that silences the noise either way.
@@ -221,5 +220,4 @@ to your host `~/.claude.json`, and finally execs the harness. Every other path
 
 - [What happens on build](build.md) — how the image being run was produced.
 - [Authentication](../guides/authentication.md) — auth env vars, `--login`, GPG, AWS.
-- [Integrations](../guides/integrations.md) — hosting modes and transport switching.
 - [Environment variables](../reference/environment-variables.md) — every forwarded var.

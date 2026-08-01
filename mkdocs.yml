@@ -129,7 +129,6 @@ nav:
       - Extensions: guides/extensions.md
       - The ECC bundle: guides/ecc.md
       - LLM providers: guides/llm-providers.md
-      - Integrations: guides/integrations.md
       - Authentication: guides/authentication.md
       - Docker-in-Docker: guides/docker-in-docker.md
   - Lifecycle:
@@ -145,8 +144,6 @@ nav:
       - update: reference/commands/update.md
       - variants: reference/commands/variants.md
       - extensions: reference/commands/extensions.md
-      - integrations: reference/commands/integrations.md
-      - prereqs: reference/commands/prereqs.md
       - hostprobe: reference/commands/hostprobe.md
       - runtime: reference/commands/runtime.md
   - Reference:
@@ -157,9 +154,5 @@ nav:
       - Environment variables: reference/environment-variables.md
       - Naming & labels: reference/naming-and-labels.md
       - Architecture: reference/architecture.md
-  - Integrations:
-      - integrations/index.md
-      - Serena: integrations/serena.md
-      - claude-mem: integrations/claude-mem.md
   - Troubleshooting: troubleshooting.md
   - FAQ: faq.md

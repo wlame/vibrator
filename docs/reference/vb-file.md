@@ -11,7 +11,6 @@ omitted on save.
 
 ```toml
 # vibrator workspace pin (`.vb`) — auto-managed by `vibrate`.
-# Plaintext prereq tokens may live in [prereqs.*] subtables — keep gitignored.
 
 harness = "claude-code"
 profile = "full"
@@ -28,18 +27,9 @@ model    = "gpt-4o"
 [llm.auth]
 env = "OPENAI_API_KEY"
 
-[prereqs.claude-mem-server-beta]
-api_key    = "cmem_..."
-team_id    = "..."
-project_id = "..."
-
 [env]
 GITHUB_TOKEN = "$GITHUB_TOKEN"
 REGION       = "us-east-1"
-
-[integrations]
-serena     = "auto"
-claude-mem = "host"
 
 [identity]
 name  = "Ada Alias"
@@ -82,25 +72,6 @@ and `openai-compat`, set **exactly one** of:
 |----------|------|-------|
 | `env` | string | Name of a host env var carrying the key (preferred — secret stays out of `.vb`). |
 | `value` | string | Literal API key. Plaintext in `.vb` (`0600`, gitignored). |
-
-## `[prereqs.<id>]` { #prereqs }
-
-Cached host-side [prerequisite](../guides/integrations.md) tokens, keyed by prereq ID. The
-schema inside each subtable is loose — each prereq's bootstrap decides what it stores.
-Keys are sorted on save for stable diffs.
-
-For `claude-mem-server-beta` (see [claude-mem](../integrations/claude-mem.md)):
-
-| Key | Notes |
-|-----|-------|
-| `api_key` | minted project-scoped bearer token (`cmem_...`) |
-| `team_id` | resolved team UUID |
-| `project_id` | resolved project UUID |
-| `actor_id` | `vibrator:<hostname>:<workspace-path>` |
-
-!!! warning "Plaintext credentials"
-    `[prereqs.*]` subtables hold secrets in plaintext. `.vb` is written `0600` and added to
-    `.gitignore` — keep it out of version control.
 
 ## `[env]`
 
@@ -147,22 +118,10 @@ on an existing workspace recreates the container from the existing image (no
 rebuild), so the alias takes effect immediately rather than leaking from a stale
 container.
 
-## `[integrations]`
-
-Per-integration [hosting mode](../guides/integrations.md#hosting-modes), keyed by
-integration ID:
-
-| Value | Meaning |
-|-------|---------|
-| `auto` *(default when key absent)* | Probe host → http, else stdio fallback. |
-| `host` | http only; warn if unreachable, no fallback. |
-| `local` | stdio only; never probe the host. |
-| `off` | Disable the integration's MCP wiring. |
-
 ## `[hooks]` { #hooks }
 
 Per-workspace hook preferences, written when you respond to a
-[missing-tool hook prompt](../lifecycle/startup.md#missing-tool-hooks) at launch.
+[unrunnable-hook prompt](../lifecycle/startup.md#unrunnable-hooks) at launch.
 
 | TOML key | Type | Notes |
 |----------|------|-------|
@@ -173,7 +132,7 @@ Per-workspace hook preferences, written when you respond to a
 - **Found** by walking up from `$PWD` to the git root (or filesystem root); first `.vb`
   wins. Its directory is the workspace root.
 - **Written** by the [wizard](commands/wizard.md) (unless `--no-save`) and by
-  [`vibrate prereqs bootstrap`](commands/prereqs.md) / inline launch bootstrap.
+  [`vibrate reconfigure`](commands/wizard.md#vibrate-reconfigure).
 - **Defaults applied on save:** `profile` → `full`, `shell` → `zsh` when unset.
 
 ## Related pages

@@ -12,11 +12,7 @@ These influence how `vibrate` behaves on your machine.
 | `VIBRATOR_DOCKER_SOCKET` | Force the Docker socket path (highest priority). | — |
 | `DOCKER_HOST` | Docker socket when it's a `unix://` URL. | — |
 | `COLIMA_PROFILE` | Colima VM profile to probe. | `default` |
-| `SERENA_PORT` | Port the [Serena](../integrations/serena.md) integration uses. | `8765` |
-| `VIBRATOR_CLAUDE_MEM_CONFIG` | Override the [claude-mem](../integrations/claude-mem.md) admin config path (`~/.config/vibrator/claude-mem.toml`). | — |
-| `VIBRATOR_INTEGRATIONS_DIR` | Override the directory scanned for user-defined integration descriptors. | — |
-| `XDG_CONFIG_HOME` | Base for config dirs (e.g. `claude-mem.toml`). | `~/.config` |
-| `XDG_DATA_HOME` | Base for data dirs (Serena PID/log). | `~/.local/share` |
+| `XDG_CONFIG_HOME` | Base for config dirs. | `~/.config` |
 
 See [Runtime detection](../lifecycle/runtime-detection.md) for the socket-related vars.
 
@@ -33,18 +29,6 @@ Listed by source, in precedence order (later wins on name collision).
 | Extension `auth.env` vars | declared by selected [extensions](../guides/extensions.md) |
 | `VIBRATOR_IDENTITY_NAME`, `VIBRATOR_IDENTITY_EMAIL` | Set by vibrate from the pin's `[identity]` table; the entrypoint uses them to override git identity and rewrite the Claude account email inside the container. |
 | `[env]` overrides | [`.vb` `[env]`](vb-file.md) — literal or `$NAME` indirection |
-| `VIBRATOR_INTEGRATION_MODE_<ID>` | per-integration [hosting mode](../guides/integrations.md#hosting-modes) |
-| `CLAUDE_MEM_RUNTIME`, `CLAUDE_MEM_SERVER_BETA_URL`, `CLAUDE_MEM_SERVER_BETA_API_KEY`, `CLAUDE_MEM_SERVER_BETA_TEAM_ID`, `CLAUDE_MEM_SERVER_BETA_PROJECT_ID` | [claude-mem](../integrations/claude-mem.md) when bootstrapped |
-
-!!! note "Integration mode var naming"
-    `VIBRATOR_INTEGRATION_MODE_<ID>` upper-cases the integration ID and replaces
-    non-alphanumerics with `_` — so `claude-mem` becomes
-    `VIBRATOR_INTEGRATION_MODE_CLAUDE_MEM`.
-
-!!! warning "The claude-mem DSN never crosses the boundary"
-    The Postgres `database_url` (DSN) from the claude-mem admin config is **host-only**. Only
-    the `CLAUDE_MEM_SERVER_BETA_*` token/IDs above are forwarded into the container — the DSN
-    itself is never set as a container env var.
 
 ### How forwarded values reach the container, and their residual exposure
 
@@ -65,16 +49,6 @@ That said, two residual exposures are inherent and worth knowing about:
   this doesn't introduce a new privilege boundary, but it's worth remembering if you share
   Docker access with others. Avoiding it entirely would require file-mounted secrets instead
   of env vars, which vibrator doesn't currently do (tracked as future work, not implemented).
-- **The claude-mem bootstrap's psql DSN has a narrow argv fallback.** The one-shot postgres
-  container that [claude-mem](../integrations/claude-mem.md) bootstrapping uses normally
-  receives the connection details as `PGHOST`/`PGPORT`/`PGUSER`/`PGPASSWORD`/`PGDATABASE` env
-  vars, not as a positional DSN argument. Two DSN shapes fall back to the legacy positional
-  argument instead: the rare `key=value` conninfo form (which isn't a URL `net/url` can parse), and any
-  DSN carrying query parameters (e.g. `?sslmode=require&connect_timeout=10`) — dropping those
-  silently via the env-var decomposition would be a connection-security downgrade, so the
-  simpler and safer choice is to keep the full DSN as a single positional argument in those two
-  cases. The argv-visibility window described above only applies to those two fallback shapes.
-
 ## Baked into the image
 
 Set in the Dockerfile [runtime stage](../lifecycle/build.md#stage-5-runtime); readable
@@ -106,7 +80,7 @@ These control the [entrypoint](../lifecycle/startup.md#2-the-entrypoint-entrypoi
 
 !!! tip "Debugging startup"
     Set `VIBRATOR_VERBOSE=1` before launching to see exactly which env vars and setup steps
-    the entrypoint runs — handy when an integration or forwarded credential isn't behaving.
+    the entrypoint runs — handy when a forwarded credential isn't behaving.
 
 ## Related pages
 

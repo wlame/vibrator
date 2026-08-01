@@ -66,8 +66,7 @@ reuse one image, so builds are cacheable, inspectable, and reproducible.
 **Batteries included, but opt-in.** [Profiles](reference/profiles.md) bundle whole
 toolchains — the default `full` profile carries Python, Go, Node, Playwright, the GitHub
 CLI, a Postgres client, and an audit toolkit — while [extensions](guides/extensions.md) (MCP
-servers, skills, subagents, and bundles like [ECC](guides/ecc.md)) and host [integrations](integrations/index.md)
-([Serena](integrations/serena.md), [claude-mem](integrations/claude-mem.md)) stay opt-in.
+servers, skills, subagents, and bundles like [ECC](guides/ecc.md)) stay opt-in.
 You start with a sensible bundle and add only what a given project needs.
 
 **Runtime-agnostic, by shelling out.** Vibrator talks to Docker by invoking the `docker`
@@ -108,8 +107,7 @@ doesn't model, a hand-rolled Dockerfile remains the more flexible choice.
 **vs. devcontainers.** Devcontainers solve a related problem — reproducible dev environments
 — but are oriented around an editor/IDE session and a per-repo `.devcontainer/` config.
 Vibrator is CLI-first and agent-aware: it knows about harnesses, forwards host credentials,
-wires up host integrations, and auto-detects the Docker runtime, none of which a
-devcontainer does out of the box. If your goal is an IDE remote-development session rather
+and auto-detects the Docker runtime, none of which a devcontainer does out of the box. If your goal is an IDE remote-development session rather
 than running a coding agent, devcontainers are the better fit.
 
 !!! warning "Docker-in-Docker is powerful and dangerous"
@@ -139,7 +137,7 @@ syscalls, so Windows users run vibrate through WSL2.)
 
 - [Getting started](getting-started/index.md) — install, first run, and the mental model.
 - [Core concepts](getting-started/concepts.md) — workspace, variant, harness, profile,
-  feature, extension, integration.
+  feature, extension.
 - [Architecture](reference/architecture.md) — the internal module map and every design
   decision.
 - [Troubleshooting](troubleshooting.md) — concrete fixes for the failures you're likely to hit.

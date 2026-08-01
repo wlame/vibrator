@@ -19,10 +19,6 @@
 #      would let the host array clobber the baked extension registry).
 #      Keep jq's -c (compact) output: the verification gate matches
 #      compact substrings against the merged files.
-#   3. Replay manifest: apply integration-manifest pi entries to
-#      .mcpServers (off removes; other modes with an http url add). Gated
-#      on the seed so an unseeded baked config is never mutated. No pi
-#      integration wiring ships today -> no-op.
 #
 # Restart semantics: merges always recompute from snapshot x host (never a
 # prior merge result), so restarts are deterministic. Because the seed is
@@ -30,9 +26,8 @@
 # may linger across restarts; containers are recreated on config change,
 # so this is acceptable.
 #
-# Env: VIBRATOR_PI_BAKED (snapshot dir; default ~/.vibrator-pi-baked),
-# VIBRATOR_MANIFEST (integration manifest; default
-# /etc/vibrator/integrations.json). Test isolation is via HOME (pi derives
+# Env: VIBRATOR_PI_BAKED (snapshot dir; default ~/.vibrator-pi-baked).
+# Test isolation is via HOME (pi derives
 # ~/.pi from homedir(); PI_CODING_AGENT_DIR is only partially honored by
 # pi and must not be relied on).
 #
@@ -45,7 +40,6 @@ command -v jq >/dev/null 2>&1 || exit 0
 PI_DIR="$HOME/.pi"
 HOST_DIR="$HOME/.pi.host"
 BAKED="${VIBRATOR_PI_BAKED:-$HOME/.vibrator-pi-baked}"
-MANIFEST="${VIBRATOR_MANIFEST:-/etc/vibrator/integrations.json}"
 
 _vb_log() { [ -n "${VIBRATOR_VERBOSE:-}" ] && printf '[vibrator] %s\n' "$*" >&2; return 0; }
 
@@ -105,35 +99,6 @@ if [ "$seeded" = true ]; then
     # original two-element slurp array) and jq errors "Cannot index object
     # with number", silently degrading to the host-wins copy from step 1.
     _vb_merge settings.json '.[0] as $b | .[1] as $h | ($b * $h) | .packages = ((($b.packages // []) + ($h.packages // [])) | unique)'
-fi
-
-# --- 3. Replay integration manifest (pi/* entries; no-op today) --------------
-# Gated on the seed: an unseeded baked config is never mutated, so an `off`
-# entry can never delete a baked MCP from a fresh-host image.
-if [ "$seeded" = true ] && [ -f "$MANIFEST" ]; then
-    HARNESS_ID="${VIBRATOR_HARNESS:-pi}"
-    CFG="$PI_DIR/agent/mcp.json"
-    [ -f "$CFG" ] || { mkdir -p "$PI_DIR/agent"; printf '{}' > "$CFG"; }
-    jq -c --arg h "$HARNESS_ID" '.[]? | select(.harness == $h or .harness == "*")' "$MANIFEST" 2>/dev/null | while IFS= read -r entry; do
-        name=$(printf '%s' "$entry" | jq -r '.mcp.name // empty')
-        [ -z "$name" ] && continue
-        var="VIBRATOR_INTEGRATION_MODE_$(printf '%s' "$name" | tr 'a-z-' 'A-Z_')"
-        eval "mode=\${$var:-auto}"
-        http_url=$(printf '%s' "$entry" | jq -r '.mcp.http.url // empty')
-        case "$mode" in
-            off)
-                jq -c --arg n "$name" 'del(.mcpServers[$n])' "$CFG" > "$CFG.tmp" 2>/dev/null \
-                    && mv "$CFG.tmp" "$CFG" || rm -f "$CFG.tmp"
-                _vb_log "pi: manifest removed MCP $name"
-                ;;
-            *)
-                [ -n "$http_url" ] || continue
-                jq -c --arg n "$name" --arg u "$http_url" '.mcpServers[$n] = {"url":$u}' "$CFG" > "$CFG.tmp" 2>/dev/null \
-                    && mv "$CFG.tmp" "$CFG" || rm -f "$CFG.tmp"
-                _vb_log "pi: manifest registered MCP $name"
-                ;;
-        esac
-    done
 fi
 
 exit 0

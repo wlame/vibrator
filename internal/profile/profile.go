@@ -49,20 +49,23 @@ var Minimal = Profile{
 var Backend = Profile{
 	ID:   IDBackend,
 	Name: "Backend",
-	Description: "Backend dev — adds Python, Go, GitHub CLI, Postgres client, ralphex. " +
-		"No browser, no audit toolkit.",
-	SizeMB:   600,
-	Features: []string{"python", "go", "gh", "postgres-client", "ralphex"},
+	Description: "Backend dev — adds Python, Go, GitHub CLI, Postgres client, ralphex, " +
+		"and the Go + Python language servers. No browser, no audit toolkit.",
+	SizeMB: 790,
+	Features: []string{
+		"python", "go", "gh", "postgres-client", "ralphex",
+		"gopls-lsp", "pyright-lsp",
+	},
 }
 
 // Frontend: Node + Bun + Playwright + browser deps.
 var Frontend = Profile{
 	ID:   IDFrontend,
 	Name: "Frontend",
-	Description: "Frontend dev — adds Node.js + Bun + Playwright (Chromium). " +
-		"No Python, no Go, no audit toolkit.",
-	SizeMB:   1000,
-	Features: []string{"node", "playwright", "gh", "ralphex"},
+	Description: "Frontend dev — adds Node.js + Bun + Playwright (Chromium) and the " +
+		"TypeScript language server. No Python, no Go, no audit toolkit.",
+	SizeMB:   1080,
+	Features: []string{"node", "playwright", "gh", "ralphex", "typescript-lsp"},
 }
 
 // Full: backend + frontend + audit + codex-cli. The default if the user
@@ -72,10 +75,11 @@ var Full = Profile{
 	Name: "Full",
 	Description: "Everything except aider — backend + frontend + audit toolkit + codex CLI. " +
 		"Default when the wizard is skipped.",
-	SizeMB: 2000,
+	SizeMB: 2270,
 	Features: []string{
 		"python", "go", "node", "playwright",
 		"gh", "postgres-client",
+		"gopls-lsp", "pyright-lsp", "typescript-lsp",
 		"audit-toolkit", "codex-cli", "ralphex",
 	},
 }

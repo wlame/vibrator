@@ -42,8 +42,7 @@ against a checksum pinned at build time, and symlinked into `/usr/local/bin/clau
   suffice.
 - **Update:** `claude update`.
 
-Claude Code is also the harness with the richest [integration](integrations.md) support
-([Serena](../integrations/serena.md), [claude-mem](../integrations/claude-mem.md)) and the
+Claude Code is also the harness with the deepest catalogue and the
 [ECC bundle](ecc.md).
 
 ---

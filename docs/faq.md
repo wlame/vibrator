@@ -112,17 +112,6 @@ Quick answers to common questions. Each links to the fuller explanation.
     [Everything Claude Code](guides/ecc.md) — an opt-in bundle of agents, skills, rules, and
     hooks, shipped as `ecc-*` extensions. Try `--extensions=ecc-developer`.
 
-## Integrations
-
-??? question "What are integrations vs. extensions?"
-    [Extensions](guides/extensions.md) are installed *into the image*. [Integrations](guides/integrations.md)
-    connect the container to a *host-side service* (Serena, claude-mem) with automatic
-    transport fallback.
-
-??? question "What's the difference between `auto`, `host`, `local`, and `off`?"
-    They're [hosting modes](guides/integrations.md#hosting-modes) for an integration:
-    probe-then-fall-back, host-only, container-only, or disabled.
-
 ## Troubleshooting
 
 ??? question "`vibrate` can't find my Docker socket."
@@ -134,8 +123,15 @@ Quick answers to common questions. Each links to the fuller explanation.
     A hook in your `~/.claude/settings.json` shells out to a tool that isn't installed in the
     image — common with the `minimal` profile. `vibrate` detects this at launch and offers to
     **install the tool** (adds `--with=node`, rebuilds) or **disable those hooks**, and the
-    container also auto-skips any hook whose tool isn't on `PATH`. See
-    [Missing-tool hooks](lifecycle/startup.md#missing-tool-hooks).
+    container also auto-disables any hook it can't run. See
+    [Unrunnable hooks](lifecycle/startup.md#unrunnable-hooks).
+
+??? question "A hook fails every single event with \"can't open file ...\"."
+    The hook points at a script that exists on your host but not inside the container.
+    Paths under `~/.claude/` are rewritten and that directory is mounted read-only, so
+    those keep working; anything elsewhere on your disk does not. The container disables
+    such hooks at startup and prints one line naming each. See
+    [Unrunnable hooks](lifecycle/startup.md#unrunnable-hooks).
 
 ??? question "How do I see what the container setup is doing?"
     Set `VIBRATOR_VERBOSE=1` to print `[vibrator] ...` diagnostics from the entrypoint and
@@ -147,9 +143,8 @@ Quick answers to common questions. Each links to the fuller explanation.
     to remove stopped containers and unused images.
 
 ??? question "The container can't reach a service on my host."
-    Use `host.docker.internal` (Vibrator adds the host-gateway mapping automatically). For
-    host integration servers, check they bind `0.0.0.0` and your
-    [hosting mode](guides/integrations.md#hosting-modes).
+    Use `host.docker.internal` (Vibrator adds the host-gateway mapping automatically), and
+    check the service binds `0.0.0.0` rather than `127.0.0.1`.
 
 ??? question "Can the agent run `docker` itself?"
     Yes, with [`--dind`](guides/docker-in-docker.md) — but it grants host-root-equivalent

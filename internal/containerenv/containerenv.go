@@ -1,9 +1,8 @@
 // Package containerenv assembles the complete set of environment variables
 // forwarded into a container at `docker run` / `docker exec` time: harness
 // auth vars, LLM-derived vars, extension auth.env forwarding, the
-// [identity] override, pin.Env overrides, per-integration hosting-mode
-// vars, the claude-mem bootstrap block, and the runtime VIBRATOR_YOLO_ARGS
-// override.
+// [identity] override, pin.Env overrides, and the runtime
+// VIBRATOR_YOLO_ARGS override.
 package containerenv
 
 import (
@@ -17,12 +16,11 @@ import (
 	"github.com/wlame/vibrator/internal/docker"
 	"github.com/wlame/vibrator/internal/extensions"
 	"github.com/wlame/vibrator/internal/harness"
-	"github.com/wlame/vibrator/internal/prereq"
 )
 
 // Build returns the container environment in the exact order runContainer
 // built it: WORKSPACE_PATH first, then harness/auth/LLM/identity vars, then
-// the claude-mem block, then the YOLO override last so it always wins.
+// the YOLO override last so it always wins.
 func Build(pin config.Pin, exts []*extensions.Entry, wsDir string, noYolo bool) ([]docker.EnvVar, error) {
 	envVars, err := buildContainerEnv(pin, exts)
 	if err != nil {
@@ -34,12 +32,6 @@ func Build(pin config.Pin, exts []*extensions.Entry, wsDir string, noYolo bool) 
 	envVars = append([]docker.EnvVar{
 		{Name: "WORKSPACE_PATH", Value: wsDir},
 	}, envVars...)
-	// claude-mem prereq → CLAUDE_MEM_* envs. Forwarded only when the
-	// prereq has actually been bootstrapped for this workspace (the pin
-	// carries the minted key + ids) AND the host has an admin config
-	// (which carries the server URL + runtime mode). Without both, the
-	// entrypoint's claude-mem block stays dormant.
-	envVars = append(envVars, buildClaudeMemEnv(pin)...)
 	// Runtime override of the build-baked VIBRATOR_YOLO_ARGS default (see
 	// dockerfile.writeRuntimeStage). Appended LAST so it always wins,
 	// making --no-yolo take effect on every launch without a rebuild — the
@@ -77,53 +69,6 @@ func YoloEnvVar(pin config.Pin, noYolo bool) docker.EnvVar {
 		}
 	}
 	return docker.EnvVar{Name: "VIBRATOR_YOLO_ARGS", Value: val}
-}
-
-// buildClaudeMemEnv produces the CLAUDE_MEM_* env vars that the
-// container-side entrypoint (templates/scripts/entrypoint.sh step 8)
-// uses to bootstrap claude-mem's runtime settings file and probe
-// /healthz + /v1/events for auth status.
-//
-// Returns nil (no envs) when either the admin config is missing OR the
-// pin has no cached bootstrap result — both are required because the
-// admin config supplies the server URL while the bootstrap supplies the
-// per-workspace API key. Without both we'd half-configure the plugin
-// and confuse the user with cryptic 401s.
-//
-// The admin config's ServerURL is forwarded VERBATIM; it's already
-// expected to be in container-shape (host.docker.internal:<port>) per
-// the contract in prereq.ClaudeMemAdminConfig docs.
-func buildClaudeMemEnv(pin config.Pin) []docker.EnvVar {
-	cached, ok := pin.Prereqs[prereq.ClaudeMemPrereqID]
-	if !ok || len(cached) == 0 {
-		return nil
-	}
-	cfg, err := prereq.LoadClaudeMemAdminConfig()
-	if err != nil || cfg == nil {
-		return nil
-	}
-	if cfg.ServerURL == "" {
-		return nil
-	}
-
-	envs := []docker.EnvVar{
-		{Name: "CLAUDE_MEM_RUNTIME", Value: cfg.Runtime},
-		{Name: "CLAUDE_MEM_SERVER_BETA_URL", Value: cfg.ServerURL},
-	}
-	// The bootstrap result keys match the field names the entrypoint
-	// expects in env-var form (api_key → CLAUDE_MEM_SERVER_BETA_API_KEY,
-	// etc.). We map them here rather than asking the entrypoint to do
-	// case conversion in shell.
-	if v := cached["api_key"]; v != "" {
-		envs = append(envs, docker.EnvVar{Name: "CLAUDE_MEM_SERVER_BETA_API_KEY", Value: v})
-	}
-	if v := cached["team_id"]; v != "" {
-		envs = append(envs, docker.EnvVar{Name: "CLAUDE_MEM_SERVER_BETA_TEAM_ID", Value: v})
-	}
-	if v := cached["project_id"]; v != "" {
-		envs = append(envs, docker.EnvVar{Name: "CLAUDE_MEM_SERVER_BETA_PROJECT_ID", Value: v})
-	}
-	return envs
 }
 
 // claudeOAuthTokenFile is the conventional host path for storing a
@@ -259,15 +204,6 @@ func buildContainerEnv(pin config.Pin, enabledExts []*extensions.Entry) ([]docke
 		}
 	}
 
-	// 6. Per-integration hosting mode. The container's claude-exec wrapper
-	//    reads VIBRATOR_INTEGRATION_MODE_<UPPERID> to decide between the
-	//    host server (http) and a container-local fallback (stdio). Only
-	//    explicit choices are forwarded; an absent var means "auto" in the
-	//    wrapper, so we don't need to emit the default.
-	for id, mode := range pin.Integrations {
-		final[integrationModeEnvVar(id)] = mode
-	}
-
 	// Convert to sorted []docker.EnvVar for stable output (matters in
 	// tests and when debugging exact `docker run` arg lines).
 	names := make([]string, 0, len(final))
@@ -280,23 +216,6 @@ func buildContainerEnv(pin config.Pin, enabledExts []*extensions.Entry) ([]docke
 		out = append(out, docker.EnvVar{Name: n, Value: final[n]})
 	}
 	return out, nil
-}
-
-// integrationModeEnvVar maps an integration id to the env var name that
-// carries its hosting mode into the container. The id is upper-cased and
-// any character that isn't a letter or digit becomes '_' so the result is
-// always a valid shell identifier (e.g. "claude-mem" → ...MODE_CLAUDE_MEM).
-func integrationModeEnvVar(id string) string {
-	var b strings.Builder
-	b.WriteString("VIBRATOR_INTEGRATION_MODE_")
-	for _, r := range strings.ToUpper(id) {
-		if (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') {
-			b.WriteRune(r)
-		} else {
-			b.WriteByte('_')
-		}
-	}
-	return b.String()
 }
 
 // resolveAPIKey extracts the credential the LLM provider expects.

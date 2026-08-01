@@ -27,9 +27,6 @@ everywhere.
 | `vibrate variants prune` | Remove stopped containers / unused images | [variants.md](variants.md#vibrate-variants-prune) |
 | `vibrate extensions list` | List extension entries for a harness | [extensions.md](extensions.md#vibrate-extensions-list) |
 | `vibrate extensions show` | Show an extension entry's frontmatter + body | [extensions.md](extensions.md#vibrate-extensions-show) |
-| `vibrate integrations` | Interactive setup for host-side integrations | [integrations.md](integrations.md) |
-| `vibrate prereqs status` | Probe host prerequisites (e.g. claude-mem server) | [prereqs.md](prereqs.md#vibrate-prereqs-status) |
-| `vibrate prereqs bootstrap` | Run host-side setup (e.g. mint a claude-mem key) | [prereqs.md](prereqs.md#vibrate-prereqs-bootstrap) |
 | `vibrate hostprobe` | Show host-detected plugins + extension matches | [hostprobe.md](hostprobe.md) |
 | `vibrate runtime detect` | Show the auto-detected Docker socket | [runtime.md](runtime.md) |
 

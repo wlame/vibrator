@@ -105,66 +105,12 @@ func TestPin_IsEmptyWithIdentity(t *testing.T) {
 	}
 }
 
-func TestPin_RoundtripIntegrations(t *testing.T) {
+func TestPin_RoundtripEnv(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, ".vb")
 
 	want := &Pin{
 		Harness: "claude-code",
-		Integrations: map[string]string{
-			"serena":     "host",
-			"claude-mem": "off",
-		},
-	}
-	if err := Save(path, want); err != nil {
-		t.Fatalf("Save: %v", err)
-	}
-	got, err := Load(path)
-	if err != nil {
-		t.Fatalf("Load: %v", err)
-	}
-	if !reflect.DeepEqual(want, got) {
-		t.Errorf("roundtrip mismatch\n want: %+v\n got:  %+v", want, got)
-	}
-}
-
-func TestPin_IntegrationMode(t *testing.T) {
-	tests := []struct {
-		name string
-		pin  Pin
-		id   string
-		want string
-	}{
-		{"unset defaults to auto", Pin{}, "serena", IntegrationAuto},
-		{"explicit host", Pin{Integrations: map[string]string{"serena": "host"}}, "serena", IntegrationHost},
-		{"explicit local", Pin{Integrations: map[string]string{"serena": "local"}}, "serena", IntegrationLocal},
-		{"explicit off", Pin{Integrations: map[string]string{"serena": "off"}}, "serena", IntegrationOff},
-		{"unknown value falls back to auto", Pin{Integrations: map[string]string{"serena": "bogus"}}, "serena", IntegrationAuto},
-		{"different id unaffected", Pin{Integrations: map[string]string{"serena": "host"}}, "claude-mem", IntegrationAuto},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			if got := tc.pin.IntegrationMode(tc.id); got != tc.want {
-				t.Errorf("IntegrationMode(%q) = %q, want %q", tc.id, got, tc.want)
-			}
-		})
-	}
-}
-
-func TestPin_RoundtripPrereqsAndEnv(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, ".vb")
-
-	want := &Pin{
-		Harness: "claude-code",
-		Prereqs: map[string]map[string]string{
-			"claude-mem-server-beta": {
-				"api_key":    "cmem_deadbeef",
-				"team_id":    "team-123",
-				"project_id": "proj-456",
-			},
-			"some-other": {"key": "value"},
-		},
 		Env: map[string]string{
 			"ANTHROPIC_API_KEY": "$ANTHROPIC_API_KEY",
 			"FOO":               "bar",
@@ -201,19 +147,15 @@ func TestPin_SaveModeIs0600(t *testing.T) {
 
 func TestPin_SaveProducesStableOutput(t *testing.T) {
 	// Two saves of equivalent pins should yield byte-identical files.
-	// This is what enables `.vb` to be safe to commit (when no prereq
-	// secrets are present): random map iteration doesn't reorder keys.
+	// This is what enables `.vb` to be safe to commit (when it holds no
+	// pasted secret): random map iteration doesn't reorder keys.
 	dir := t.TempDir()
 	pathA := filepath.Join(dir, ".vb.a")
 	pathB := filepath.Join(dir, ".vb.b")
 
 	p := &Pin{
 		Harness: "claude-code",
-		Prereqs: map[string]map[string]string{
-			"z-prereq": {"z": "1", "a": "2"},
-			"a-prereq": {"b": "3", "a": "4"},
-		},
-		Env: map[string]string{"Z_VAR": "1", "A_VAR": "2"},
+		Env:     map[string]string{"Z_VAR": "1", "A_VAR": "2"},
 	}
 	if err := Save(pathA, p); err != nil {
 		t.Fatal(err)
@@ -579,7 +521,6 @@ func TestHasSecrets(t *testing.T) {
 		{"plain fields only", Pin{Harness: "codex", Shell: "zsh"}, false},
 		{"llm env-var auth is not a secret", Pin{LLM: &LLMSpec{Auth: &LLMAuth{Env: "OPENAI_API_KEY"}}}, false},
 		{"pasted llm key", Pin{LLM: &LLMSpec{Auth: &LLMAuth{Value: "sk-live"}}}, true},
-		{"prereq token", Pin{Prereqs: map[string]map[string]string{"claude-mem-server-beta": {"api_key": "x"}}}, true},
 	}
 	for _, tc := range cases {
 		if got := tc.pin.HasSecrets(); got != tc.want {

@@ -42,6 +42,12 @@ const (
 	// KindPyPI is installed via `uv tool install name==version`. Same
 	// reasoning as KindNPM.
 	KindPyPI Kind = "pypi"
+
+	// KindGo is installed via `go install module@version`. No checksum in
+	// this table: the Go toolchain verifies every module download against
+	// the public checksum database (sum.golang.org) before building it, so
+	// a hardcoded hash here would duplicate a stronger guarantee.
+	KindGo Kind = "go"
 )
 
 // Dep is one pinned external dependency.
@@ -88,6 +94,16 @@ func (d Dep) PyPISpec() string {
 		panic(fmt.Sprintf("pinned: PyPISpec called on %s (kind %s)", d.Name, d.Kind))
 	}
 	return d.Name + "==" + d.Version
+}
+
+// GoSpec renders the `module@version` argument for `go install`. Name is
+// already the full module path (e.g. "golang.org/x/tools/gopls") and
+// Version carries its "v" prefix, so this is a plain join.
+func (d Dep) GoSpec() string {
+	if d.Kind != KindGo {
+		panic(fmt.Sprintf("pinned: GoSpec called on %s (kind %s)", d.Name, d.Kind))
+	}
+	return d.Name + "@" + d.Version
 }
 
 // All returns every pinned dependency. The returned slice is a copy, and

@@ -115,6 +115,10 @@ The catalogue spans all five harnesses and includes, among many others:
 - **Skills / agents** — `docs-writer-skill`, `code-review`, `code-reviewer-agent`,
   `pm-agent`, `superpowers`, `superclaude`.
 - **MCP + memory plugins** — `serena`, `claude-mem`, `codex-plugin-cc`, `cc-thingz`.
+- **Verification gates** — `just-ci-gate`, a `Stop` hook that blocks a turn from ending
+  until the project's `just ci` passes. Opt-in; see
+  [Unrunnable hooks](../lifecycle/startup.md#unrunnable-hooks) for how it degrades on a
+  profile without Python.
 - **The [ECC bundle](ecc.md)** — the `ecc-*` family.
 
 Run `vibrate extensions list <harness>` for the authoritative, current list.

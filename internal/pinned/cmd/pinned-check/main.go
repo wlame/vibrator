@@ -31,6 +31,7 @@ const (
 	kindPyPI    sourceKind = "pypi"    // PyPI JSON API
 	kindClaude  sourceKind = "claude"  // downloads.claude.ai "stable" pointer
 	kindGoProxy sourceKind = "goproxy" // proxy.golang.org module @latest
+	kindK8s     sourceKind = "k8s"     // dl.k8s.io/release/stable.txt
 )
 
 // source describes how to look up one dependency's latest upstream
@@ -39,6 +40,11 @@ const (
 type source struct {
 	kind sourceKind
 	repo string
+
+	// tagPrefix is stripped from an upstream tag before comparison. Needed
+	// for repos that host several products and therefore prefix their tags
+	// — kustomize releases as "kustomize/v5.8.1". Empty for everything else.
+	tagPrefix string
 }
 
 // sources maps every pinned.Dep.Name to its upstream lookup. Kept in sync
@@ -73,6 +79,17 @@ var sources = map[string]source{
 	"trivy":                    {kind: kindGitHub, repo: "aquasecurity/trivy"},
 	"ralphex":                  {kind: kindGitHub, repo: "umputun/ralphex"},
 	"opencode":                 {kind: kindGitHub, repo: "anomalyco/opencode"},
+	"yq":                       {kind: kindGitHub, repo: "mikefarah/yq"},
+	"lazygit":                  {kind: kindGitHub, repo: "jesseduffield/lazygit"},
+	"watchexec":                {kind: kindGitHub, repo: "watchexec/watchexec"},
+	"kubectl":                  {kind: kindK8s},
+	"helm":                     {kind: kindGitHub, repo: "helm/helm"},
+	"k9s":                      {kind: kindGitHub, repo: "derailed/k9s"},
+	"stern":                    {kind: kindGitHub, repo: "stern/stern"},
+	// The kustomize repo also releases kyaml/cmd-config, so releases/latest
+	// can point at a sibling product. tagPrefix keeps the comparison honest
+	// when it does land on a kustomize tag.
+	"kustomize": {kind: kindGitHub, repo: "kubernetes-sigs/kustomize", tagPrefix: "kustomize/"},
 }
 
 // Base URLs as package vars (not consts) so tests can redirect them at an
@@ -82,6 +99,7 @@ var (
 	npmRegistryBase = "https://registry.npmjs.org"
 	pypiBase        = "https://pypi.org/pypi"
 	claudeStableURL = "https://downloads.claude.ai/claude-code-releases/stable"
+	k8sStableURL    = "https://dl.k8s.io/release/stable.txt"
 	goProxyBase     = "https://proxy.golang.org"
 )
 
@@ -141,7 +159,8 @@ func run(stdout, stderr io.Writer, deps []pinned.Dep, fetch func(source) (string
 func (s source) latest() (string, error) {
 	switch s.kind {
 	case kindGitHub:
-		return latestGitHub(s.repo)
+		v, err := latestGitHub(s.repo)
+		return strings.TrimPrefix(v, s.tagPrefix), err
 	case kindNPM:
 		return latestNPM(s.repo)
 	case kindPyPI:
@@ -150,9 +169,26 @@ func (s source) latest() (string, error) {
 		return latestClaudeCode()
 	case kindGoProxy:
 		return latestGoProxy(s.repo)
+	case kindK8s:
+		return latestK8s()
 	default:
 		return "", fmt.Errorf("unknown source kind %q", s.kind)
 	}
+}
+
+// latestK8s reads the plain-text pointer kubernetes publishes for the
+// current stable release (e.g. "v1.36.3"), the same file kubectl's own
+// install instructions curl.
+func latestK8s() (string, error) {
+	body, err := getText(k8sStableURL)
+	if err != nil {
+		return "", err
+	}
+	v := strings.TrimSpace(body)
+	if v == "" {
+		return "", fmt.Errorf("kubectl: empty stable pointer")
+	}
+	return v, nil
 }
 
 // latestGitHub reads the tag_name of a repo's latest GitHub Release.

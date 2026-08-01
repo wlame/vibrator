@@ -20,6 +20,15 @@ package pinned
 //	trufflehog  <release>/trufflehog_<v>_checksums.txt
 //	trivy       <release>/trivy_<v>_checksums.txt
 //	ralphex     <release>/ralphex_1.0.1_checksums.txt
+//	yq          <release>/checksums (multi-hash TABLE — SHA-256 is the
+//	            column named in checksums_hashes_order, awk field 19)
+//	lazygit     <release>/checksums.txt
+//	watchexec   <release>/SHA256SUMS
+//	kubectl     dl.k8s.io/release/v<v>/bin/linux/<arch>/kubectl.sha256
+//	helm        get.helm.sh/helm-v<v>-linux-<arch>.tar.gz.sha256sum
+//	k9s         <release>/checksums.sha256
+//	stern       <release>/checksums.txt
+//	kustomize   <release>/checksums.txt (tag is prefixed "kustomize/")
 //	opencode    DERIVED — downloaded and hashed locally; upstream publishes
 //	            no checksum file for the CLI release tarballs. See the
 //	            provenance comment on the "opencode" entry below.
@@ -107,6 +116,114 @@ var deps = []Dep{
 	// gopls-lsp feature. KindGo: `go install` verifies the module against
 	// sum.golang.org, so no checksum is carried here.
 	{Name: "golang.org/x/tools/gopls", Version: "v0.23.0", Kind: KindGo},
+
+	// ── base image: yq ──────────────────────────────────────────────────
+	{
+		// mikefarah's Go yq (v4 line), NOT Ubuntu's `yq` package — that one
+		// is the unrelated Python jq-wrapper stuck at 3.x with incompatible
+		// syntax. Bare binary, so KindBinary.
+		//
+		// Provenance quirk: upstream's `checksums` file is a multi-hash
+		// TABLE, one column per algorithm. The SHA-256 column is index 18 in
+		// the sibling `checksums_hashes_order` file, i.e. awk field 19 of the
+		// row. Read it from there on a bump — do not assume field 2.
+		Name:        "yq",
+		Version:     "4.53.3",
+		Kind:        KindBinary,
+		URLTemplate: "https://github.com/mikefarah/yq/releases/download/v%[1]s/yq_linux_%[2]s",
+		Checksums: map[string]string{
+			"amd64": "fa52a4e758c63d38299163fbdd1edfb4c4963247918bf9c1c5d31d84789eded4",
+			"arm64": "578648e463a11c1b6db6010cbf41eafed6bee79466fcffa1bb446672cf7945ea",
+		},
+	},
+
+	// ── git-extras pack ─────────────────────────────────────────────────
+	{
+		// Upstream names the amd64 asset "x86_64" but the arm64 one "arm64" —
+		// asymmetric, so the call site passes different arch strings.
+		Name:        "lazygit",
+		Version:     "0.63.1",
+		Kind:        KindArchive,
+		URLTemplate: "https://github.com/jesseduffield/lazygit/releases/download/v%[1]s/lazygit_%[1]s_linux_%[2]s.tar.gz",
+		Checksums: map[string]string{
+			"amd64": "8e033bc78c8e192dee9510e951f6c9e154289b7198d22c924ed1d0a951b0dac1",
+			"arm64": "555dbc9a8efcf2e33bc24e7fbd9463e9fa375e3c5e23cc270763733c38eeae36",
+		},
+	},
+
+	// ── modern-cli pack ─────────────────────────────────────────────────
+	{
+		// .tar.xz, not .tar.gz — extraction needs `tar -xJf` and the archive
+		// has a top-level dir, so --strip-components=1. Rust target triples.
+		Name:        "watchexec",
+		Version:     "2.5.1",
+		Kind:        KindArchive,
+		URLTemplate: "https://github.com/watchexec/watchexec/releases/download/v%[1]s/watchexec-%[1]s-%[2]s-unknown-linux-musl.tar.xz",
+		Checksums: map[string]string{
+			"amd64": "9efabd08de720c1ee7e57b487fe11904f0966828e76146e2b5ea5deee90626be",
+			"arm64": "c073887583d502fa0b393a8b847bb4460a111b3b0a199d1f70dafd5d89e71a2f",
+		},
+	},
+
+	// ── k8s pack ────────────────────────────────────────────────────────
+	{
+		// Not a GitHub release: kubernetes publishes to dl.k8s.io with a
+		// per-asset .sha256 sibling. Bare binary.
+		Name:        "kubectl",
+		Version:     "1.36.3",
+		Kind:        KindBinary,
+		URLTemplate: "https://dl.k8s.io/release/v%[1]s/bin/linux/%[2]s/kubectl",
+		Checksums: map[string]string{
+			"amd64": "ebbd080e7c2e275093b55915722043257eb24004363e20acb3c4d71919f88336",
+			"arm64": "3d86f24401c41ae5a46ac50eef8865fe891d3647d324a0836f6c63757a126e62",
+		},
+	},
+	{
+		// Served from get.helm.sh, not GitHub. Archive has a linux-<arch>/
+		// top-level dir, so --strip-components=1.
+		Name:        "helm",
+		Version:     "4.2.3",
+		Kind:        KindArchive,
+		URLTemplate: "https://get.helm.sh/helm-v%[1]s-linux-%[2]s.tar.gz",
+		Checksums: map[string]string{
+			"amd64": "e9b88b4ee95b18c706839c28d3a0220e5bc470e9cd9262410c90793c45ff8b7c",
+			"arm64": "21abd9354d39b2cd79a8d76be6912cd137a983cbf997193503fb8a6a6e2f2785",
+		},
+	},
+	{
+		// Capital "Linux" in the asset name, unlike every sibling here.
+		Name:        "k9s",
+		Version:     "0.51.0",
+		Kind:        KindArchive,
+		URLTemplate: "https://github.com/derailed/k9s/releases/download/v%[1]s/k9s_Linux_%[2]s.tar.gz",
+		Checksums: map[string]string{
+			"amd64": "c3752ad51a5a4015a113819c4eeb6e55a4d0e4b8e652494797532f6fc8161dd7",
+			"arm64": "3ee05c82e5f9198928a4e86133608ba6a2c10a2244d6a7789e820f78319d640c",
+		},
+	},
+	{
+		Name:        "stern",
+		Version:     "1.34.0",
+		Kind:        KindArchive,
+		URLTemplate: "https://github.com/stern/stern/releases/download/v%[1]s/stern_%[1]s_linux_%[2]s.tar.gz",
+		Checksums: map[string]string{
+			"amd64": "7754adfa653939240f7d20fff4ada9b69cda40c9e70732301f67bb8045f1ef3e",
+			"arm64": "e215cfc5e42d71e93b77d3fac8f0df7d736271f44b2d92a5b417eaa588edff3a",
+		},
+	},
+	{
+		// The kustomize repo hosts several products, so its tags are
+		// PREFIXED ("kustomize/v5.8.1"). The download path carries that
+		// prefix URL-encoded — %%2F renders as %2F through fmt.Sprintf.
+		Name:        "kustomize",
+		Version:     "5.8.1",
+		Kind:        KindArchive,
+		URLTemplate: "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%%2Fv%[1]s/kustomize_v%[1]s_linux_%[2]s.tar.gz",
+		Checksums: map[string]string{
+			"amd64": "029a7f0f4e1932c52a0476cf02a0fd855c0bb85694b82c338fc648dcb53a819d",
+			"arm64": "0953ea3e476f66d6ddfcd911d750f5167b9365aa9491b2326398e289fef2c142",
+		},
+	},
 
 	// audit-toolkit feature (internal/feature.go): these five were the
 	// SEC-01/SEC-02 gap the rest of this table's dependencies didn't

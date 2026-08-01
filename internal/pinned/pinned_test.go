@@ -47,32 +47,44 @@ func TestNamesAreUniqueAndVersionsNonEmpty(t *testing.T) {
 	}
 }
 
+// ByName must return the entry actually asked for, and report a miss for
+// anything unknown. Deliberately asserts identity rather than a version
+// literal: which version ripgrep is pinned to is not what this test is
+// about, and a literal here turns every routine bump into a test failure.
 func TestByNameRoundTrips(t *testing.T) {
 	d, ok := pinned.ByName("ripgrep")
 	if !ok {
 		t.Fatal("ripgrep not in the table")
 	}
-	if d.Version != "15.1.0" {
-		t.Errorf("ripgrep version = %q, want 15.1.0", d.Version)
+	if d.Name != "ripgrep" {
+		t.Errorf("ByName(\"ripgrep\").Name = %q, want ripgrep", d.Name)
+	}
+	if d.Version == "" {
+		t.Error("ripgrep has no pinned version")
 	}
 	if _, ok := pinned.ByName("does-not-exist"); ok {
 		t.Error("ByName returned ok for an unknown dependency")
 	}
 }
 
+// The subject here is the SPEC FORMAT each package manager needs — npm's
+// `name@version` versus uv's `name==version`. Getting the separator wrong
+// produces an install command that fails or, worse, silently resolves to a
+// different version. The expected string is therefore built from the entry's
+// own fields: the format is what's under test, not the pinned version.
 func TestPackageSpecs(t *testing.T) {
 	codex, ok := pinned.ByName("@openai/codex")
 	if !ok {
 		t.Fatal("@openai/codex not in the table")
 	}
-	if got, want := codex.NPMSpec(), "@openai/codex@0.145.0"; got != want {
+	if got, want := codex.NPMSpec(), "@openai/codex@"+codex.Version; got != want {
 		t.Errorf("NPMSpec() = %q, want %q", got, want)
 	}
 	semgrep, ok := pinned.ByName("semgrep")
 	if !ok {
 		t.Fatal("semgrep not in the table")
 	}
-	if got, want := semgrep.PyPISpec(), "semgrep==1.171.0"; got != want {
+	if got, want := semgrep.PyPISpec(), "semgrep=="+semgrep.Version; got != want {
 		t.Errorf("PyPISpec() = %q, want %q", got, want)
 	}
 }

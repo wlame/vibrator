@@ -120,11 +120,11 @@ ENV UV_PYTHON_INSTALL_DIR=/opt/uv-python
 # ripgrep — multi-arch binary release. Always-on. Download is verified
 # against a hardcoded checksum (see internal/pinned) before extraction.
 RUN ARCH=$(dpkg --print-architecture) && \
-    if [ "$ARCH" = "amd64" ]; then URL="https://github.com/BurntSushi/ripgrep/releases/download/15.1.0/ripgrep-15.1.0-x86_64-unknown-linux-musl.tar.gz"; SUM="1c9297be4a084eea7ecaedf93eb03d058d6faae29bbc57ecdaf5063921491599"; else URL="https://github.com/BurntSushi/ripgrep/releases/download/15.1.0/ripgrep-15.1.0-aarch64-unknown-linux-gnu.tar.gz"; SUM="2b661c6ef508e902f388e9098d9c4c5aca72c87b55922d94abdba830b4dc885e"; fi && \
+    if [ "$ARCH" = "amd64" ]; then URL="https://github.com/BurntSushi/ripgrep/releases/download/15.2.0/ripgrep-15.2.0-x86_64-unknown-linux-musl.tar.gz"; SUM="33e15bcf1624b25cdd2a55813a47a2f95dbe126268203e76aa6a585d1e7b149c"; else URL="https://github.com/BurntSushi/ripgrep/releases/download/15.2.0/ripgrep-15.2.0-aarch64-unknown-linux-gnu.tar.gz"; SUM="a740b91c82eaf9914cfedd353572f2791cbe0162c84101ee0951058f4dcbc90d"; fi && \
     curl -fsSL --retry 3 --retry-delay 5 "$URL" -o /tmp/rg.tar.gz && \
     echo "${SUM}  /tmp/rg.tar.gz" | sha256sum -c - && \
     if [ "$ARCH" = "amd64" ]; then RG_TRIPLE="x86_64-unknown-linux-musl"; else RG_TRIPLE="aarch64-unknown-linux-gnu"; fi && \
-    tar -xzf /tmp/rg.tar.gz --strip-components=1 -C /usr/local/bin/ "ripgrep-15.1.0-${RG_TRIPLE}/rg" && \
+    tar -xzf /tmp/rg.tar.gz --strip-components=1 -C /usr/local/bin/ "ripgrep-15.2.0-${RG_TRIPLE}/rg" && \
     rm /tmp/rg.tar.gz && rg --version
 
 # just — task runner (make replacement). Always-on, static musl build.
@@ -323,7 +323,7 @@ ENV PATH=/home/${USERNAME}/.npm-global/bin:/home/${USERNAME}/.local/bin:/usr/loc
 FROM features AS harness
 
 # --- harness: codex (OpenAI Codex) ---
-RUN npm install -g @openai/codex@0.145.0 \
+RUN npm install -g @openai/codex@0.146.0 \
  && codex --version
 
 # ============================================================================

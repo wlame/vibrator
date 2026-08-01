@@ -6,7 +6,8 @@ package pinned
 // upstream's published checksum file and update Checksums in the same
 // commit. `just pinned-check` reports when a newer version exists upstream.
 //
-// Checksum provenance (all verified 2026-07-25):
+// Checksum provenance (verified 2026-07-25; ripgrep, just, syft, grype,
+// osv-scanner and trivy re-read from upstream on 2026-08-01):
 //
 //	ripgrep     <release>/ripgrep-<v>-<triple>.tar.gz.sha256
 //	just        <release>/SHA256SUMS
@@ -27,17 +28,15 @@ var deps = []Dep{
 		// arm64 uses the gnu triple: upstream publishes no aarch64 musl
 		// asset. Do not "align" the two triples on a version bump.
 		Name:        "ripgrep",
-		Version:     "15.1.0",
+		Version:     "15.2.0",
 		Kind:        KindArchive,
 		URLTemplate: "https://github.com/BurntSushi/ripgrep/releases/download/%[1]s/ripgrep-%[1]s-%[2]s.tar.gz",
 		Checksums: map[string]string{
-			"amd64": "1c9297be4a084eea7ecaedf93eb03d058d6faae29bbc57ecdaf5063921491599",
-			"arm64": "2b661c6ef508e902f388e9098d9c4c5aca72c87b55922d94abdba830b4dc885e",
+			"amd64": "33e15bcf1624b25cdd2a55813a47a2f95dbe126268203e76aa6a585d1e7b149c",
+			"arm64": "a740b91c82eaf9914cfedd353572f2791cbe0162c84101ee0951058f4dcbc90d",
 		},
 	},
 	{
-		// Checksums re-read from upstream's SHA256SUMS on the 1.57.0 bump
-		// (2026-08-01), superseding this table's 2026-07-25 blanket date.
 		Name:        "just",
 		Version:     "1.57.0",
 		Kind:        KindArchive,
@@ -75,7 +74,7 @@ var deps = []Dep{
 		},
 	},
 
-	{Name: "@openai/codex", Version: "0.145.0", Kind: KindNPM},
+	{Name: "@openai/codex", Version: "0.146.0", Kind: KindNPM},
 	{Name: "@moonshot-ai/kimi-code", Version: "0.27.0", Kind: KindNPM},
 	{Name: "@earendil-works/pi-coding-agent", Version: "0.80.6", Kind: KindNPM},
 	{Name: "@playwright/mcp", Version: "0.0.78", Kind: KindNPM},
@@ -91,7 +90,7 @@ var deps = []Dep{
 	// TS 7 support.
 	{Name: "typescript", Version: "5.9.3", Kind: KindNPM},
 
-	{Name: "semgrep", Version: "1.171.0", Kind: KindPyPI},
+	{Name: "semgrep", Version: "1.172.0", Kind: KindPyPI},
 	{Name: "bandit", Version: "1.9.4", Kind: KindPyPI},
 	{Name: "pip-audit", Version: "2.10.1", Kind: KindPyPI},
 	{Name: "detect-secrets", Version: "1.5.0", Kind: KindPyPI},
@@ -118,22 +117,22 @@ var deps = []Dep{
 	// as ripgrep/just/uv/claude-code above.
 	{
 		Name:        "syft",
-		Version:     "1.44.0",
+		Version:     "1.50.0",
 		Kind:        KindArchive,
 		URLTemplate: "https://github.com/anchore/syft/releases/download/v%[1]s/syft_%[1]s_linux_%[2]s.tar.gz",
 		Checksums: map[string]string{
-			"amd64": "0e91737aee2b5baf1d255b959630194a302335d848ff97bb07921eb6205b5f5a",
-			"arm64": "6f6cdcdc695721d91ce756e3b5bc3e3416599c464101f5e32e9c3f33054ee6d9",
+			"amd64": "bf7b29ff57f06da30918266a0e1c2885a8f99784798d1bdb1628886aa015d788",
+			"arm64": "887c57cbcc2d0e8c5c110a4571a3fc7150058b24d74f993ee4663516e5c8ce86",
 		},
 	},
 	{
 		Name:        "grype",
-		Version:     "0.111.1",
+		Version:     "0.116.1",
 		Kind:        KindArchive,
 		URLTemplate: "https://github.com/anchore/grype/releases/download/v%[1]s/grype_%[1]s_linux_%[2]s.tar.gz",
 		Checksums: map[string]string{
-			"amd64": "2bc0bc60f1f4e10b0429f5e84517ec4cf0d769d2ef66875c64fc6640e136fd8f",
-			"arm64": "ba126117fbe14ad9797a3080812f4398742dfad91208c87ce8d44717f6e1fbc5",
+			"amd64": "0122df7b655981abe547ad3d2190d65551dac6a2bfc80b4dc2a989b5d0587458",
+			"arm64": "a8d7504a149629324eb5f4ce3dc25dfd211bbfe047e64ee2bf7844b466c3d84d",
 		},
 	},
 	{
@@ -153,12 +152,12 @@ var deps = []Dep{
 	{
 		// Bare executable — no tarball, nothing to extract.
 		Name:        "osv-scanner",
-		Version:     "2.3.6",
+		Version:     "2.4.0",
 		Kind:        KindBinary,
 		URLTemplate: "https://github.com/google/osv-scanner/releases/download/v%[1]s/osv-scanner_linux_%[2]s",
 		Checksums: map[string]string{
-			"amd64": "f689e183ef0d573d2459738aae457d411a26241ae58b5088de1af288b3355604",
-			"arm64": "e6ab0955cc906f308704575a608d28e55068d00c7fa7f47797131c89b30c0373",
+			"amd64": "15314940c10d26af9c6649f150b8a47c1262e8fc7e17b1d1029b0e479e8ed8a0",
+			"arm64": "44e580752910f0ff36ec99aff59af20f65df1e859aa31e5605a8f0d055b496e9",
 		},
 	},
 	{
@@ -188,12 +187,12 @@ var deps = []Dep{
 		// mustFetchVerifyBlock's archAmd64Val/archArm64Val, not the raw
 		// dpkg architecture.
 		Name:        "trivy",
-		Version:     "0.70.0",
+		Version:     "0.72.0",
 		Kind:        KindArchive,
 		URLTemplate: "https://github.com/aquasecurity/trivy/releases/download/v%[1]s/trivy_%[1]s_Linux-%[2]s.tar.gz",
 		Checksums: map[string]string{
-			"amd64": "8b4376d5d6befe5c24d503f10ff136d9e0c49f9127a4279fd110b727929a5aa9",
-			"arm64": "2f6bb988b553a1bbac6bdd1ce890f5e412439564e17522b88a4541b4f364fc8d",
+			"amd64": "bbb64b9695866ce4a7a8f5c9592002c5961cab378577fa3f8a040df362b9b2ea",
+			"arm64": "2ca2c023109c2db6b2b77366b6717291452d4531167377d95c79547f0c8e3467",
 		},
 	},
 	{

@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="A single-binary CLI that runs AI coding agents (Claude Code, Codex, OpenCode, Pi) in isolated Docker containers per workspace.">
+        <meta name="description" content="A single-binary CLI that runs AI coding agents (Claude Code, Codex, Kimi Code, OpenCode, Pi) in isolated Docker containers per workspace.">
       
       
         <meta name="author" content="wlame">
@@ -18,14 +18,14 @@
         <link rel="prev" href="../naming-and-labels/">
       
       
-        <link rel="next" href="../../integrations/">
+        <link rel="next" href="../../troubleshooting/">
       
       
         
       
       
       <link rel="icon" href="../../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
     
     
       
@@ -33,7 +33,7 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
       
         
         <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
@@ -387,28 +387,6 @@
   
   
   
-    
-    
-      <li class="md-tabs__item">
-        <a href="../../integrations/" class="md-tabs__link">
-          
-  
-  
-    
-  
-  Integrations
-
-        </a>
-      </li>
-    
-  
-
-      
-        
-  
-  
-  
-  
     <li class="md-tabs__item">
       <a href="../../troubleshooting/" class="md-tabs__link">
         
@@ -739,8 +717,6 @@
       
         
       
-        
-      
     
     
     
@@ -950,34 +926,6 @@
     
   
     LLM providers
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/integrations/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Integrations
   
 
     
@@ -1247,10 +1195,6 @@
       
         
       
-        
-      
-        
-      
     
     
     
@@ -1460,62 +1404,6 @@
     
   
     extensions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../commands/integrations/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    integrations
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../commands/prereqs/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    prereqs
   
 
     
@@ -1970,140 +1858,6 @@
   
   
   
-    
-    
-      
-        
-          
-        
-      
-        
-      
-        
-      
-    
-    
-    
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
-        
-          
-          <div class="md-nav__link md-nav__container">
-            <a href="../../integrations/" class="md-nav__link ">
-              
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Integrations
-  
-
-    
-  </span>
-  
-  
-
-            </a>
-            
-              
-              <label class="md-nav__link " for="__nav_8" id="__nav_8_label" tabindex="0">
-                <span class="md-nav__icon md-icon"></span>
-              </label>
-            
-          </div>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_8">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Integrations
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../integrations/serena/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Serena
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../integrations/claude-mem/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    claude-mem
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
     <li class="md-nav__item">
       <a href="../../troubleshooting/" class="md-nav__link">
         
@@ -2303,6 +2057,30 @@ code is a single Go module (<code>github.com/wlame/vibrator</code>) with a thin 
 <td>The orchestrator. The full decision tree: load pin → flags → wizard → validate → save → resolve specs → readiness checks → local-LLM startup → build/run/exec. Topmost package; imports everything below.</td>
 </tr>
 <tr>
+<td><code>internal/launchtarget</code></td>
+<td>The <code>Target</code> type selecting what <code>vibrate</code> exec's inside the container: the harness's own CLI, or a plain shell.</td>
+</tr>
+<tr>
+<td><code>internal/volumeset</code></td>
+<td>Assembles the complete docker bind-mount set for a container launch (workspace, harness host mounts, optional auto-detected mounts, GPG agent socket, docker socket, user <code>--mount</code> entries).</td>
+</tr>
+<tr>
+<td><code>internal/containerenv</code></td>
+<td>Assembles the complete environment-variable set for <code>docker run</code> / <code>docker exec</code> (harness auth, LLM vars, extension auth, <code>[identity]</code> override, YOLO override).</td>
+</tr>
+<tr>
+<td><code>internal/containerctl</code></td>
+<td>Container-lifecycle mechanics: build the image, exec into a running container, wait for entrypoint readiness, resolve the launch argv.</td>
+</tr>
+<tr>
+<td><code>internal/harnesslogin</code></td>
+<td>Mechanics of a harness's <code>--login</code> flow: run the login command, scrape the OAuth URL, write auth state back to the host.</td>
+</tr>
+<tr>
+<td><code>internal/containeruser</code></td>
+<td>Resolves the container's Linux username and the host UID/GID at creation time.</td>
+</tr>
+<tr>
 <td><code>internal/wizard</code></td>
 <td>The <a href="https://github.com/charmbracelet/huh">charmbracelet/huh</a> form chain with adaptive gating.</td>
 </tr>
@@ -2343,20 +2121,28 @@ code is a single Go module (<code>github.com/wlame/vibrator</code>) with a thin 
 <td>Variant fingerprint, image/container/hostname naming.</td>
 </tr>
 <tr>
-<td><code>internal/integration</code></td>
-<td>Integration registry + runtimes (process / docker / compose) + <a href="../../integrations/serena/">serena</a>/<a href="../../integrations/claude-mem/">claude-mem</a>.</td>
-</tr>
-<tr>
 <td><code>internal/hostprobe</code></td>
 <td>Scans the host for installed harness plugins.</td>
 </tr>
 <tr>
-<td><code>internal/prereq</code></td>
-<td>Host-side prereq verifiers/bootstrappers (HTTP/command/file probes; claude-mem).</td>
-</tr>
-<tr>
 <td><code>internal/localprovider</code></td>
 <td>Ollama / LM Studio lifecycle.</td>
+</tr>
+<tr>
+<td><code>internal/pinned</code></td>
+<td>The single source of truth for every external download vibrator bakes into an image: exact version + hardcoded SHA-256 checksum per architecture.</td>
+</tr>
+<tr>
+<td><code>internal/mount</code></td>
+<td>Parses, validates, and fingerprints <code>--mount</code> / <code>.vb mounts</code> entries. Pure — no <code>internal/docker</code> import.</td>
+</tr>
+<tr>
+<td><code>internal/lockfile</code></td>
+<td><code>flock(2)</code>-based advisory lock serializing the mutating setup phase per workspace.</td>
+</tr>
+<tr>
+<td><code>internal/hooktools</code></td>
+<td>Detects when a Claude Code hook shells out to a tool the resolved image won't provide.</td>
 </tr>
 </tbody>
 </table>
@@ -2372,9 +2158,8 @@ code is a single Go module (<code>github.com/wlame/vibrator</code>) with a thin 
     E --&gt; F[persist .vb + gitignore]
     F --&gt; G[resolve dockerfile + workspace specs]
     G --&gt; H[fingerprint → image tag + container name]
-    H --&gt; I[integration readiness checks]
-    I --&gt; J[ensure local LLM provider running]
-    J --&gt; K[resolveAndLaunch: build / run / exec]</code></pre>
+    H --&gt; I[ensure local LLM provider running]
+    I --&gt; J[resolveAndLaunch: build / run / exec]</code></pre>
 <p>Each step is a small function in <code>internal/app</code>. The terminal operations (build, run, exec,
 login) are indirection seams, so the decision logic can be unit-tested against a mock
 <code>docker.Client</code> without touching a real daemon.</p>
@@ -2468,17 +2253,13 @@ agree.</p>
 <td>a feature</td>
 <td>append a <code>Feature</code> (with Dockerfile fragment) to the registry</td>
 </tr>
-<tr>
-<td>an integration</td>
-<td>add a descriptor that self-registers, with <code>LaunchChecks</code></td>
-</tr>
 </tbody>
 </table>
 <h2 id="related-pages">Related pages<a class="headerlink" href="#related-pages" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../../lifecycle/build/">What happens on build</a> / <a href="../../lifecycle/startup/">on start</a>.</li>
 <li><a href="../../guides/harnesses/">Harnesses</a> · <a href="../features/">Features</a> ·
-  <a href="../../guides/extensions/">Extensions</a> · <a href="../../guides/integrations/">Integrations</a>.</li>
+  <a href="../../guides/extensions/">Extensions</a>.</li>
 </ul>
 
 
@@ -2534,13 +2315,13 @@ agree.</p>
         
         
           
-          <a href="../../integrations/" class="md-footer__link md-footer__link--next" aria-label="Next: Integrations">
+          <a href="../../troubleshooting/" class="md-footer__link md-footer__link--next" aria-label="Next: Troubleshooting">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Integrations
+                Troubleshooting
               </div>
             </div>
             <div class="md-footer__button md-icon">
@@ -2595,7 +2376,7 @@ agree.</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.indexes", "navigation.top", "navigation.footer", "navigation.tracking", "toc.follow", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.code.annotate", "content.tabs.link", "content.action.edit", "content.action.view"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
       
     
   <script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});

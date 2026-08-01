@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="A single-binary CLI that runs AI coding agents (Claude Code, Codex, OpenCode, Pi) in isolated Docker containers per workspace.">
+        <meta name="description" content="A single-binary CLI that runs AI coding agents (Claude Code, Codex, Kimi Code, OpenCode, Pi) in isolated Docker containers per workspace.">
       
       
         <meta name="author" content="wlame">
@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
     
     
       
@@ -33,7 +33,7 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
       
         
         <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
@@ -387,28 +387,6 @@
   
   
   
-    
-    
-      <li class="md-tabs__item">
-        <a href="../../integrations/" class="md-tabs__link">
-          
-  
-  
-    
-  
-  Integrations
-
-        </a>
-      </li>
-    
-  
-
-      
-        
-  
-  
-  
-  
     <li class="md-tabs__item">
       <a href="../../troubleshooting/" class="md-tabs__link">
         
@@ -723,8 +701,6 @@
       
         
           
-        
-      
         
       
         
@@ -1127,34 +1103,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../integrations/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Integrations
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../authentication/" class="md-nav__link">
         
   
@@ -1404,10 +1352,6 @@
       
         
       
-        
-      
-        
-      
     
     
     
@@ -1617,62 +1561,6 @@
     
   
     extensions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../reference/commands/integrations/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    integrations
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../reference/commands/prereqs/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    prereqs
   
 
     
@@ -2009,140 +1897,6 @@
   
   
   
-    
-    
-      
-        
-          
-        
-      
-        
-      
-        
-      
-    
-    
-    
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
-        
-          
-          <div class="md-nav__link md-nav__container">
-            <a href="../../integrations/" class="md-nav__link ">
-              
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Integrations
-  
-
-    
-  </span>
-  
-  
-
-            </a>
-            
-              
-              <label class="md-nav__link " for="__nav_8" id="__nav_8_label" tabindex="0">
-                <span class="md-nav__icon md-icon"></span>
-              </label>
-            
-          </div>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_8">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Integrations
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../integrations/serena/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Serena
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../integrations/claude-mem/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    claude-mem
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
     <li class="md-nav__item">
       <a href="../../troubleshooting/" class="md-nav__link">
         
@@ -2446,10 +2200,6 @@ available.</p>
 <td>other extension IDs this one needs</td>
 </tr>
 <tr>
-<td><code>prereq</code></td>
-<td>a host-side <a href="../../reference/commands/prereqs/">prerequisite</a> ID to verify</td>
-</tr>
-<tr>
 <td><code>auth.env</code></td>
 <td>env var carrying a credential, forwarded from the host</td>
 </tr>
@@ -2517,14 +2267,18 @@ available.</p>
   image.</li>
 </ul>
 <h2 id="catalogue-highlights">Catalogue highlights<a class="headerlink" href="#catalogue-highlights" title="Permanent link">&para;</a></h2>
-<p>The catalogue spans all four harnesses and includes, among many others:</p>
+<p>The catalogue spans all five harnesses and includes, among many others:</p>
 <ul>
 <li><strong>MCP servers</strong> — <code>context7</code>, <code>github-mcp</code>, <code>linear-mcp</code>, <code>notion-mcp</code>, <code>playwright-mcp</code>,
   <code>postgres-mcp</code>, <code>sentry-mcp</code>, <code>kubernetes-mcp</code>, <code>terraform-mcp</code>, <code>filesystem-mcp</code>,
   <code>sqlite-mcp</code>, <code>fetch</code>, <code>sequential-thinking</code>, <code>chrome-devtools</code>.</li>
 <li><strong>Skills / agents</strong> — <code>docs-writer-skill</code>, <code>code-review</code>, <code>code-reviewer-agent</code>,
   <code>pm-agent</code>, <code>superpowers</code>, <code>superclaude</code>.</li>
-<li><strong>Integration plugins</strong> — <code>serena</code>, <code>claude-mem</code>, <code>codex-plugin-cc</code>, <code>cc-thingz</code>.</li>
+<li><strong>MCP + memory plugins</strong> — <code>serena</code>, <code>claude-mem</code>, <code>codex-plugin-cc</code>, <code>cc-thingz</code>.</li>
+<li><strong>Verification gates</strong> — <code>just-ci-gate</code>, a <code>Stop</code> hook that blocks a turn from ending
+  until the project's <code>just ci</code> passes. Opt-in; see
+  <a href="../../lifecycle/startup/#unrunnable-hooks">Unrunnable hooks</a> for how it degrades on a
+  profile without Python.</li>
 <li><strong>The <a href="../ecc/">ECC bundle</a></strong> — the <code>ecc-*</code> family.</li>
 </ul>
 <p>Run <code>vibrate extensions list &lt;harness&gt;</code> for the authoritative, current list.</p>
@@ -2649,7 +2403,7 @@ available.</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.indexes", "navigation.top", "navigation.footer", "navigation.tracking", "toc.follow", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.code.annotate", "content.tabs.link", "content.action.edit", "content.action.view"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
       
     
   <script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});

@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="A single-binary CLI that runs AI coding agents (Claude Code, Codex, OpenCode, Pi) in isolated Docker containers per workspace.">
+        <meta name="description" content="A single-binary CLI that runs AI coding agents (Claude Code, Codex, Kimi Code, OpenCode, Pi) in isolated Docker containers per workspace.">
       
       
         <meta name="author" content="wlame">
@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
     
     
       
@@ -33,7 +33,7 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
       
         
         <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
@@ -387,28 +387,6 @@
   
   
   
-    
-    
-      <li class="md-tabs__item">
-        <a href="../../integrations/" class="md-tabs__link">
-          
-  
-  
-    
-  
-  Integrations
-
-        </a>
-      </li>
-    
-  
-
-      
-        
-  
-  
-  
-  
     <li class="md-tabs__item">
       <a href="../../troubleshooting/" class="md-tabs__link">
         
@@ -739,8 +717,6 @@
       
         
       
-        
-      
     
     
     
@@ -950,34 +926,6 @@
     
   
     LLM providers
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/integrations/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Integrations
   
 
     
@@ -1247,10 +1195,6 @@
       
         
       
-        
-      
-        
-      
     
     
     
@@ -1460,62 +1404,6 @@
     
   
     extensions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../commands/integrations/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    integrations
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../commands/prereqs/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    prereqs
   
 
     
@@ -1976,140 +1864,6 @@
   
   
   
-    
-    
-      
-        
-          
-        
-      
-        
-      
-        
-      
-    
-    
-    
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
-        
-          
-          <div class="md-nav__link md-nav__container">
-            <a href="../../integrations/" class="md-nav__link ">
-              
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Integrations
-  
-
-    
-  </span>
-  
-  
-
-            </a>
-            
-              
-              <label class="md-nav__link " for="__nav_8" id="__nav_8_label" tabindex="0">
-                <span class="md-nav__icon md-icon"></span>
-              </label>
-            
-          </div>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_8">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Integrations
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../integrations/serena/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Serena
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../integrations/claude-mem/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    claude-mem
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
     <li class="md-nav__item">
       <a href="../../troubleshooting/" class="md-nav__link">
         
@@ -2319,29 +2073,9 @@ container, or bakes into images.</p>
 <td><code>default</code></td>
 </tr>
 <tr>
-<td><code>SERENA_PORT</code></td>
-<td>Port the <a href="../../integrations/serena/">Serena</a> integration uses.</td>
-<td><code>8765</code></td>
-</tr>
-<tr>
-<td><code>VIBRATOR_CLAUDE_MEM_CONFIG</code></td>
-<td>Override the <a href="../../integrations/claude-mem/">claude-mem</a> admin config path (<code>~/.config/vibrator/claude-mem.toml</code>).</td>
-<td>—</td>
-</tr>
-<tr>
-<td><code>VIBRATOR_INTEGRATIONS_DIR</code></td>
-<td>Override the directory scanned for user-defined integration descriptors.</td>
-<td>—</td>
-</tr>
-<tr>
 <td><code>XDG_CONFIG_HOME</code></td>
-<td>Base for config dirs (e.g. <code>claude-mem.toml</code>).</td>
+<td>Base for config dirs.</td>
 <td><code>~/.config</code></td>
-</tr>
-<tr>
-<td><code>XDG_DATA_HOME</code></td>
-<td>Base for data dirs (Serena PID/log).</td>
-<td><code>~/.local/share</code></td>
 </tr>
 </tbody>
 </table>
@@ -2381,28 +2115,8 @@ Listed by source, in precedence order (later wins on name collision).</p>
 <td><code>[env]</code> overrides</td>
 <td><a href="../vb-file/"><code>.vb</code> <code>[env]</code></a> — literal or <code>$NAME</code> indirection</td>
 </tr>
-<tr>
-<td><code>VIBRATOR_INTEGRATION_MODE_&lt;ID&gt;</code></td>
-<td>per-integration <a href="../../guides/integrations/#hosting-modes">hosting mode</a></td>
-</tr>
-<tr>
-<td><code>CLAUDE_MEM_RUNTIME</code>, <code>CLAUDE_MEM_SERVER_BETA_URL</code>, <code>CLAUDE_MEM_SERVER_BETA_API_KEY</code>, <code>CLAUDE_MEM_SERVER_BETA_TEAM_ID</code>, <code>CLAUDE_MEM_SERVER_BETA_PROJECT_ID</code></td>
-<td><a href="../../integrations/claude-mem/">claude-mem</a> when bootstrapped</td>
-</tr>
 </tbody>
 </table>
-<div class="admonition note">
-<p class="admonition-title">Integration mode var naming</p>
-<p><code>VIBRATOR_INTEGRATION_MODE_&lt;ID&gt;</code> upper-cases the integration ID and replaces
-non-alphanumerics with <code>_</code> — so <code>claude-mem</code> becomes
-<code>VIBRATOR_INTEGRATION_MODE_CLAUDE_MEM</code>.</p>
-</div>
-<div class="admonition warning">
-<p class="admonition-title">The claude-mem DSN never crosses the boundary</p>
-<p>The Postgres <code>database_url</code> (DSN) from the claude-mem admin config is <strong>host-only</strong>. Only
-the <code>CLAUDE_MEM_SERVER_BETA_*</code> token/IDs above are forwarded into the container — the DSN
-itself is never set as a container env var.</p>
-</div>
 <h3 id="how-forwarded-values-reach-the-container-and-their-residual-exposure">How forwarded values reach the container, and their residual exposure<a class="headerlink" href="#how-forwarded-values-reach-the-container-and-their-residual-exposure" title="Permanent link">&para;</a></h3>
 <p><code>vibrate</code> never puts secret values on the <code>docker run</code>/<code>docker exec</code> command line. It passes
 only the variable <em>name</em> via <code>-e NAME</code> (the docker CLI then resolves it from its own process
@@ -2420,15 +2134,6 @@ temp file that's cleaned up after the call. Neither form is visible via <code>ps
   this doesn't introduce a new privilege boundary, but it's worth remembering if you share
   Docker access with others. Avoiding it entirely would require file-mounted secrets instead
   of env vars, which vibrator doesn't currently do (tracked as future work, not implemented).</li>
-<li><strong>The claude-mem bootstrap's psql DSN has a narrow argv fallback.</strong> The one-shot postgres
-  container that <a href="../../integrations/claude-mem/">claude-mem</a> bootstrapping uses normally
-  receives the connection details as <code>PGHOST</code>/<code>PGPORT</code>/<code>PGUSER</code>/<code>PGPASSWORD</code>/<code>PGDATABASE</code> env
-  vars, not as a positional DSN argument. Two DSN shapes fall back to the legacy positional
-  argument instead: the rare <code>key=value</code> conninfo form (which isn't a URL <code>net/url</code> can parse), and any
-  DSN carrying query parameters (e.g. <code>?sslmode=require&amp;connect_timeout=10</code>) — dropping those
-  silently via the env-var decomposition would be a connection-security downgrade, so the
-  simpler and safer choice is to keep the full DSN as a single positional argument in those two
-  cases. The argv-visibility window described above only applies to those two fallback shapes.</li>
 </ul>
 <h2 id="baked-into-the-image">Baked into the image<a class="headerlink" href="#baked-into-the-image" title="Permanent link">&para;</a></h2>
 <p>Set in the Dockerfile <a href="../../lifecycle/build/#stage-5-runtime">runtime stage</a>; readable
@@ -2511,7 +2216,7 @@ inside the container.</p>
 <div class="admonition tip">
 <p class="admonition-title">Debugging startup</p>
 <p>Set <code>VIBRATOR_VERBOSE=1</code> before launching to see exactly which env vars and setup steps
-the entrypoint runs — handy when an integration or forwarded credential isn't behaving.</p>
+the entrypoint runs — handy when a forwarded credential isn't behaving.</p>
 </div>
 <h2 id="related-pages">Related pages<a class="headerlink" href="#related-pages" title="Permanent link">&para;</a></h2>
 <ul>
@@ -2634,7 +2339,7 @@ the entrypoint runs — handy when an integration or forwarded credential isn't 
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.indexes", "navigation.top", "navigation.footer", "navigation.tracking", "toc.follow", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.code.annotate", "content.tabs.link", "content.action.edit", "content.action.view"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
       
     
   <script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});

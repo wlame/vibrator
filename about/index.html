@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="A single-binary CLI that runs AI coding agents (Claude Code, Codex, OpenCode, Pi) in isolated Docker containers per workspace.">
+        <meta name="description" content="A single-binary CLI that runs AI coding agents (Claude Code, Codex, Kimi Code, OpenCode, Pi) in isolated Docker containers per workspace.">
       
       
         <meta name="author" content="wlame">
@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
     
     
       
@@ -33,7 +33,7 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
       
         
         <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
@@ -375,28 +375,6 @@
     
   
   Reference
-
-        </a>
-      </li>
-    
-  
-
-      
-        
-  
-  
-  
-  
-    
-    
-      <li class="md-tabs__item">
-        <a href="../integrations/" class="md-tabs__link">
-          
-  
-  
-    
-  
-  Integrations
 
         </a>
       </li>
@@ -852,8 +830,6 @@
       
         
       
-        
-      
     
     
     
@@ -1063,34 +1039,6 @@
     
   
     LLM providers
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../guides/integrations/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Integrations
   
 
     
@@ -1360,10 +1308,6 @@
       
         
       
-        
-      
-        
-      
     
     
     
@@ -1573,62 +1517,6 @@
     
   
     extensions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../reference/commands/integrations/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    integrations
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../reference/commands/prereqs/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    prereqs
   
 
     
@@ -1965,140 +1853,6 @@
   
   
   
-    
-    
-      
-        
-          
-        
-      
-        
-      
-        
-      
-    
-    
-    
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
-        
-          
-          <div class="md-nav__link md-nav__container">
-            <a href="../integrations/" class="md-nav__link ">
-              
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Integrations
-  
-
-    
-  </span>
-  
-  
-
-            </a>
-            
-              
-              <label class="md-nav__link " for="__nav_8" id="__nav_8_label" tabindex="0">
-                <span class="md-nav__icon md-icon"></span>
-              </label>
-            
-          </div>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_8">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Integrations
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../integrations/serena/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Serena
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../integrations/claude-mem/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    claude-mem
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
     <li class="md-nav__item">
       <a href="../troubleshooting/" class="md-nav__link">
         
@@ -2327,8 +2081,7 @@ reuse one image, so builds are cacheable, inspectable, and reproducible.</p>
 <p><strong>Batteries included, but opt-in.</strong> <a href="../reference/profiles/">Profiles</a> bundle whole
 toolchains — the default <code>full</code> profile carries Python, Go, Node, Playwright, the GitHub
 CLI, a Postgres client, and an audit toolkit — while <a href="../guides/extensions/">extensions</a> (MCP
-servers, skills, subagents, and bundles like <a href="../guides/ecc/">ECC</a>) and host <a href="../integrations/">integrations</a>
-(<a href="../integrations/serena/">Serena</a>, <a href="../integrations/claude-mem/">claude-mem</a>) stay opt-in.
+servers, skills, subagents, and bundles like <a href="../guides/ecc/">ECC</a>) stay opt-in.
 You start with a sensible bundle and add only what a given project needs.</p>
 <p><strong>Runtime-agnostic, by shelling out.</strong> Vibrator talks to Docker by invoking the <code>docker</code>
 CLI rather than linking a Docker SDK. That keeps it free of import churn and lets it work
@@ -2408,8 +2161,7 @@ doesn't model, a hand-rolled Dockerfile remains the more flexible choice.</p>
 <p><strong>vs. devcontainers.</strong> Devcontainers solve a related problem — reproducible dev environments
 — but are oriented around an editor/IDE session and a per-repo <code>.devcontainer/</code> config.
 Vibrator is CLI-first and agent-aware: it knows about harnesses, forwards host credentials,
-wires up host integrations, and auto-detects the Docker runtime, none of which a
-devcontainer does out of the box. If your goal is an IDE remote-development session rather
+and auto-detects the Docker runtime, none of which a devcontainer does out of the box. If your goal is an IDE remote-development session rather
 than running a coding agent, devcontainers are the better fit.</p>
 <div class="admonition warning">
 <p class="admonition-title">Docker-in-Docker is powerful and dangerous</p>
@@ -2420,7 +2172,7 @@ grants host-root-equivalent access. Only enable it for trusted workspaces.</p>
 <p>Vibrator is a single static Go binary (Go ≥ 1.26), released under the <strong>MIT</strong> license from
 <a href="https://github.com/wlame/vibrator">github.com/wlame/vibrator</a>.</p>
 <p><strong>Harness support:</strong> Claude Code is the primary, well-exercised harness — it's what vibrator
-is developed and tested against day to day. Codex, OpenCode, and Pi are wired in and usable
+is developed and tested against day to day. Codex, Kimi Code, OpenCode, and Pi are wired in and usable
 (install, launch, auth/config mounts, extensions) but see far less real-world use, so treat
 them as <strong>experimental</strong> for now and expect rough edges.</p>
 <p>Releases are <strong>created manually in the GitHub UI</strong>: publishing a release fires a CI workflow
@@ -2436,7 +2188,7 @@ syscalls, so Windows users run vibrate through WSL2.)</p>
 <ul>
 <li><a href="../getting-started/">Getting started</a> — install, first run, and the mental model.</li>
 <li><a href="../getting-started/concepts/">Core concepts</a> — workspace, variant, harness, profile,
-  feature, extension, integration.</li>
+  feature, extension.</li>
 <li><a href="../reference/architecture/">Architecture</a> — the internal module map and every design
   decision.</li>
 <li><a href="../troubleshooting/">Troubleshooting</a> — concrete fixes for the failures you're likely to hit.</li>
@@ -2556,7 +2308,7 @@ syscalls, so Windows users run vibrate through WSL2.)</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.indexes", "navigation.top", "navigation.footer", "navigation.tracking", "toc.follow", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.code.annotate", "content.tabs.link", "content.action.edit", "content.action.view"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
       
     
   <script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});

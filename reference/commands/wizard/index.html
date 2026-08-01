@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="A single-binary CLI that runs AI coding agents (Claude Code, Codex, OpenCode, Pi) in isolated Docker containers per workspace.">
+        <meta name="description" content="A single-binary CLI that runs AI coding agents (Claude Code, Codex, Kimi Code, OpenCode, Pi) in isolated Docker containers per workspace.">
       
       
         <meta name="author" content="wlame">
@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
     
     
       
@@ -33,7 +33,7 @@
       
     
     
-      <link rel="stylesheet" href="../../../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.ec1eaa64.min.css">
       
         
         <link rel="stylesheet" href="../../../assets/stylesheets/palette.ab4e12ef.min.css">
@@ -387,28 +387,6 @@
   
   
   
-    
-    
-      <li class="md-tabs__item">
-        <a href="../../../integrations/" class="md-tabs__link">
-          
-  
-  
-    
-  
-  Integrations
-
-        </a>
-      </li>
-    
-  
-
-      
-        
-  
-  
-  
-  
     <li class="md-tabs__item">
       <a href="../../../troubleshooting/" class="md-tabs__link">
         
@@ -739,8 +717,6 @@
       
         
       
-        
-      
     
     
     
@@ -950,34 +926,6 @@
     
   
     LLM providers
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../guides/integrations/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Integrations
   
 
     
@@ -1231,10 +1179,6 @@
       
         
           
-        
-      
-        
-      
         
       
         
@@ -1604,62 +1548,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../integrations/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    integrations
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../prereqs/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    prereqs
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../hostprobe/" class="md-nav__link">
         
   
@@ -1976,140 +1864,6 @@
   
   
   
-    
-    
-      
-        
-          
-        
-      
-        
-      
-        
-      
-    
-    
-    
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
-        
-          
-          <div class="md-nav__link md-nav__container">
-            <a href="../../../integrations/" class="md-nav__link ">
-              
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Integrations
-  
-
-    
-  </span>
-  
-  
-
-            </a>
-            
-              
-              <label class="md-nav__link " for="__nav_8" id="__nav_8_label" tabindex="0">
-                <span class="md-nav__icon md-icon"></span>
-              </label>
-            
-          </div>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_8">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Integrations
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../integrations/serena/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Serena
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../integrations/claude-mem/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    claude-mem
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
     <li class="md-nav__item">
       <a href="../../../troubleshooting/" class="md-nav__link">
         
@@ -2311,12 +2065,11 @@ the wizard's behavior, without committing to anything.</p>
 selections. Requires an existing <code>.vb</code> — it's a modification flow, not first-time setup.</p>
 <p>What's <strong>preserved</strong> (carried through untouched):</p>
 <ul>
-<li><code>[prereqs.*]</code> — minted API keys, team/project IDs.</li>
 <li><code>[env]</code> — custom host→container env forwarding.</li>
 <li><code>with</code> / <code>no</code> — your per-workspace feature toggles.</li>
 </ul>
 <p>What the wizard <strong>re-asks</strong> (and overwrites): harness, profile, shell, extensions, LLM
-provider, integration hosting modes.</p>
+provider.</p>
 <p>By default the old container — built for a spec that no longer matches — is removed, and a
 fresh one is built (<code>--rebuild</code> semantics).</p>
 <h3 id="flags">Flags<a class="headerlink" href="#flags" title="Permanent link">&para;</a></h3>
@@ -2368,17 +2121,12 @@ deliberately blank to be re-asked):</p>
 <tr>
 <td><strong><a href="../../../guides/harnesses/">Harness</a></strong></td>
 <td>harness unset</td>
-<td><code>claude-code</code>, <code>codex</code>, <code>opencode</code>, <code>pi</code></td>
+<td><code>claude-code</code>, <code>codex</code>, <code>kimi-code</code>, <code>opencode</code>, <code>pi</code></td>
 </tr>
 <tr>
 <td><strong>Profile</strong></td>
 <td>profile unset</td>
 <td><code>minimal</code>, <code>backend</code>, <code>frontend</code>, <code>full</code></td>
-</tr>
-<tr>
-<td><strong>Shell</strong></td>
-<td>shell unset</td>
-<td><code>bash</code>, <code>zsh</code>, <code>fish</code></td>
 </tr>
 <tr>
 <td><strong>LLM provider</strong></td>
@@ -2388,15 +2136,29 @@ deliberately blank to be re-asked):</p>
 <tr>
 <td><strong>Extensions</strong></td>
 <td>always</td>
-<td>multi-select from the harness's <a href="../../../guides/extensions/">catalogue</a></td>
+<td><code>Recommended</code> / <code>None</code> / <code>Everything</code> / <code>Choose individually…</code></td>
 </tr>
 <tr>
-<td><strong>Serena hosting</strong></td>
-<td>not pinned <em>and</em> harness is claude-code</td>
-<td><code>auto</code>, <code>host</code>, <code>local</code>, <code>off</code></td>
+<td><strong>Tool packs</strong></td>
+<td>no pack decision yet in <code>with</code>/<code>no</code></td>
+<td>multi-select from the five <a href="../../features/#tool-packs">packs</a></td>
 </tr>
 </tbody>
 </table>
+<div class="admonition note">
+<p class="admonition-title">Shell is no longer asked</p>
+<p>It is cosmetic, reversible by editing <code>.vb</code>, and defaults to <code>zsh</code> on save — so it
+spent a whole wizard page on the least consequential field in the pin. Use
+<code>--shell=bash|fish</code>, or edit <code>.vb</code>, to change it.</p>
+</div>
+<p>Only <strong>Choose individually…</strong> opens the tabbed picker. The other three resolve to an ID
+list directly, which is what keeps the catalogue's ~40 entries from being ~40 decisions on
+first run. <code>Recommended</code> means the catalogue's <code>default: true</code> entries plus anything
+<a href="../hostprobe/">already detected on your host</a> — exactly what the picker pre-checks, computed
+by the same function so the two cannot drift.</p>
+<p>The tool-packs step records <strong>both</strong> directions — chosen packs into <code>with</code>, declined ones
+into <code>no</code>. That's what stops it re-asking on every <code>reconfigure</code>: without recording the
+declines, "chose nothing" and "never asked" would look identical in the pin.</p>
 <p>The extensions step pre-checks entries that are either marked default or
 <a href="../hostprobe/">detected on your host</a>. The LLM step branches into a cloud path (model +
 auth) or a local path (URL + model picker) — see <a href="../../../guides/llm-providers/">LLM providers</a>.</p>
@@ -2523,7 +2285,7 @@ that reproduce the selection, so you can skip the wizard next time.</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.indexes", "navigation.top", "navigation.footer", "navigation.tracking", "toc.follow", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.code.annotate", "content.tabs.link", "content.action.edit", "content.action.view"], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../../../assets/javascripts/bundle.d7400e89.min.js"></script>
       
     
   <script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});

@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="A single-binary CLI that runs AI coding agents (Claude Code, Codex, OpenCode, Pi) in isolated Docker containers per workspace.">
+        <meta name="description" content="A single-binary CLI that runs AI coding agents (Claude Code, Codex, Kimi Code, OpenCode, Pi) in isolated Docker containers per workspace.">
       
       
         <meta name="author" content="wlame">
@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../assets/favicon.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
     
     
       
@@ -33,7 +33,7 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
       
         
         <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
@@ -387,28 +387,6 @@
   
   
   
-    
-    
-      <li class="md-tabs__item">
-        <a href="../../integrations/" class="md-tabs__link">
-          
-  
-  
-    
-  
-  Integrations
-
-        </a>
-      </li>
-    
-  
-
-      
-        
-  
-  
-  
-  
     <li class="md-tabs__item">
       <a href="../../troubleshooting/" class="md-tabs__link">
         
@@ -739,8 +717,6 @@
       
         
       
-        
-      
     
     
     
@@ -950,34 +926,6 @@
     
   
     LLM providers
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../guides/integrations/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Integrations
   
 
     
@@ -1247,10 +1195,6 @@
       
         
       
-        
-      
-        
-      
     
     
     
@@ -1460,62 +1404,6 @@
     
   
     extensions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../commands/integrations/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    integrations
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../commands/prereqs/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    prereqs
   
 
     
@@ -1970,140 +1858,6 @@
   
   
   
-    
-    
-      
-        
-          
-        
-      
-        
-      
-        
-      
-    
-    
-    
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
-        
-          
-          <div class="md-nav__link md-nav__container">
-            <a href="../../integrations/" class="md-nav__link ">
-              
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Integrations
-  
-
-    
-  </span>
-  
-  
-
-            </a>
-            
-              
-              <label class="md-nav__link " for="__nav_8" id="__nav_8_label" tabindex="0">
-                <span class="md-nav__icon md-icon"></span>
-              </label>
-            
-          </div>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_8">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Integrations
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../integrations/serena/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Serena
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../integrations/claude-mem/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    claude-mem
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
     <li class="md-nav__item">
       <a href="../../troubleshooting/" class="md-nav__link">
         
@@ -2284,7 +2038,7 @@
 <p>The four profiles, smallest to largest:</p>
 <h2 id="minimal"><code>minimal</code><a class="headerlink" href="#minimal" title="Permanent link">&para;</a></h2>
 <blockquote>
-<p>Just the always-on base toolkit (jq, rg, fd, vim, curl, ssh, git). No language runtimes.</p>
+<p>Just the always-on base toolkit (jq, yq, rg, fd, bat, eza, delta, vim, git). No language runtimes.</p>
 </blockquote>
 <ul>
 <li><strong>Features:</strong> <em>(none)</em></li>
@@ -2294,21 +2048,22 @@
 </ul>
 <h2 id="backend"><code>backend</code><a class="headerlink" href="#backend" title="Permanent link">&para;</a></h2>
 <blockquote>
-<p>Backend dev — adds Python, Go, GitHub CLI, Postgres client, ralphex. No browser, no audit
-toolkit.</p>
+<p>Backend dev — adds Python, Go, GitHub CLI, Postgres client, ralphex, and the Go +
+Python language servers. No browser, no audit toolkit.</p>
 </blockquote>
 <ul>
-<li><strong>Features:</strong> <code>python</code>, <code>go</code>, <code>gh</code>, <code>postgres-client</code>, <code>ralphex</code></li>
-<li><strong>Approx. size:</strong> ~600 MB</li>
+<li><strong>Features:</strong> <code>python</code>, <code>go</code>, <code>gh</code>, <code>postgres-client</code>, <code>ralphex</code>, <code>gopls-lsp</code>,
+  <code>pyright-lsp</code></li>
+<li><strong>Approx. size:</strong> ~790 MB</li>
 </ul>
 <h2 id="frontend"><code>frontend</code><a class="headerlink" href="#frontend" title="Permanent link">&para;</a></h2>
 <blockquote>
-<p>Frontend dev — adds Node.js + Bun + Playwright (Chromium). No Python, no Go, no audit
-toolkit.</p>
+<p>Frontend dev — adds Node.js + Bun + Playwright (Chromium) and the TypeScript language
+server. No Python, no Go, no audit toolkit.</p>
 </blockquote>
 <ul>
-<li><strong>Features:</strong> <code>node</code>, <code>playwright</code>, <code>gh</code>, <code>ralphex</code></li>
-<li><strong>Approx. size:</strong> ~1 GB</li>
+<li><strong>Features:</strong> <code>node</code>, <code>playwright</code>, <code>gh</code>, <code>ralphex</code>, <code>typescript-lsp</code></li>
+<li><strong>Approx. size:</strong> ~1.1 GB</li>
 </ul>
 <h2 id="full-default"><code>full</code> <em>(default)</em><a class="headerlink" href="#full-default" title="Permanent link">&para;</a></h2>
 <blockquote>
@@ -2317,12 +2072,12 @@ the wizard is skipped.</p>
 </blockquote>
 <ul>
 <li><strong>Features:</strong> <code>python</code>, <code>go</code>, <code>node</code>, <code>playwright</code>, <code>gh</code>, <code>postgres-client</code>,
-  <code>audit-toolkit</code>, <code>codex-cli</code>, <code>ralphex</code></li>
-<li><strong>Approx. size:</strong> ~2 GB</li>
+  <code>gopls-lsp</code>, <code>pyright-lsp</code>, <code>typescript-lsp</code>, <code>audit-toolkit</code>, <code>codex-cli</code>, <code>ralphex</code></li>
+<li><strong>Approx. size:</strong> ~2.3 GB</li>
 </ul>
 <h2 id="notes">Notes<a class="headerlink" href="#notes" title="Permanent link">&para;</a></h2>
 <ul>
-<li>The <strong>base toolkit</strong> (jq, ripgrep, fd, fzf, vim, git, curl, ssh, …) is present in every
+<li>The <strong>base toolkit</strong> (jq, yq, ripgrep, fd, fzf, bat, eza, delta, vim, git, …) is present in every
   profile — it's part of <a href="../../lifecycle/build/#stage-1-base">Stage 1</a>, not a feature.</li>
 <li><code>aider</code> is in no default profile — it's opt-in via <code>--with=aider</code>.</li>
 <li>Sizes are informational estimates only.</li>
@@ -2449,7 +2204,7 @@ the wizard is skipped.</p>
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.indexes", "navigation.top", "navigation.footer", "navigation.tracking", "toc.follow", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.code.annotate", "content.tabs.link", "content.action.edit", "content.action.view"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
       
     
   <script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});

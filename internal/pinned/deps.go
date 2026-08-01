@@ -36,13 +36,15 @@ var deps = []Dep{
 		},
 	},
 	{
+		// Checksums re-read from upstream's SHA256SUMS on the 1.57.0 bump
+		// (2026-08-01), superseding this table's 2026-07-25 blanket date.
 		Name:        "just",
-		Version:     "1.56.0",
+		Version:     "1.57.0",
 		Kind:        KindArchive,
 		URLTemplate: "https://github.com/casey/just/releases/download/%[1]s/just-%[1]s-%[2]s.tar.gz",
 		Checksums: map[string]string{
-			"amd64": "fa2a8ec1015d9df5330941ade12437488fc40d33f9c9f8cd4eb70a26de11b639",
-			"arm64": "c8c1d656e9f47569ec1ae2bf8779af2621cdeea6bbbba3b0cacd64f951d25e2b",
+			"amd64": "45b548094283cb9739af8f13273b8cddeee869f5b4ef2bb631b1f311cb566155",
+			"arm64": "f225044a81adea6e0b3a8b9370aaf374e6af76c8735ae263ac993df55fd137ec",
 		},
 	},
 	{

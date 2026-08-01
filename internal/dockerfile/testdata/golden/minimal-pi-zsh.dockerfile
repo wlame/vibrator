@@ -130,7 +130,7 @@ RUN ARCH=$(dpkg --print-architecture) && \
 # just — task runner (make replacement). Always-on, static musl build.
 # Download is verified against a hardcoded checksum before extraction.
 RUN ARCH=$(dpkg --print-architecture) && \
-    if [ "$ARCH" = "amd64" ]; then URL="https://github.com/casey/just/releases/download/1.56.0/just-1.56.0-x86_64-unknown-linux-musl.tar.gz"; SUM="fa2a8ec1015d9df5330941ade12437488fc40d33f9c9f8cd4eb70a26de11b639"; else URL="https://github.com/casey/just/releases/download/1.56.0/just-1.56.0-aarch64-unknown-linux-musl.tar.gz"; SUM="c8c1d656e9f47569ec1ae2bf8779af2621cdeea6bbbba3b0cacd64f951d25e2b"; fi && \
+    if [ "$ARCH" = "amd64" ]; then URL="https://github.com/casey/just/releases/download/1.57.0/just-1.57.0-x86_64-unknown-linux-musl.tar.gz"; SUM="45b548094283cb9739af8f13273b8cddeee869f5b4ef2bb631b1f311cb566155"; else URL="https://github.com/casey/just/releases/download/1.57.0/just-1.57.0-aarch64-unknown-linux-musl.tar.gz"; SUM="f225044a81adea6e0b3a8b9370aaf374e6af76c8735ae263ac993df55fd137ec"; fi && \
     curl -fsSL --retry 3 --retry-delay 5 "$URL" -o /tmp/just.tar.gz && \
     echo "${SUM}  /tmp/just.tar.gz" | sha256sum -c - && \
     tar -xzf /tmp/just.tar.gz -C /usr/local/bin/ just && \

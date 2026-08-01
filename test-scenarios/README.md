@@ -11,10 +11,14 @@ Two groups:
   that merge wrong silently loses either the user's own settings or vibrator's
   wiring.
 - **The entrypoint hook guard** (`hook-guard-test.sh`), covering
-  `entrypoint.sh` section 7c — which disables Claude hooks that cannot run in
+  `entrypoint.sh` section 12 — which disables Claude hooks that cannot run in
   this container. Getting *that* wrong is bidirectionally bad: too lax and the
   agent's transcript fills with per-event failures, too eager and a hook the
   user wanted disappears without warning.
+- **The language-server readiness check** (`lsp-readiness-test.sh`), covering
+  `entrypoint.sh` section 13. It guards a *silent* failure — a missing LSP
+  server makes Claude Code fall back to text search without saying so — so a
+  check that itself failed quietly would be worse than none.
 
 ## Running them
 
@@ -24,6 +28,7 @@ sh test-scenarios/opencode-materialize-test.sh
 sh test-scenarios/pi-materialize-test.sh
 sh test-scenarios/kimicode-materialize-test.sh
 sh test-scenarios/hook-guard-test.sh
+sh test-scenarios/lsp-readiness-test.sh
 ```
 
 Requires `jq`. **No Docker, no image build** — each runs in seconds against a

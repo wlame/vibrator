@@ -489,7 +489,50 @@ if command -v jq >/dev/null 2>&1 && [ -f "$CONTAINER_SETTINGS" ]; then
     fi
 fi
 
-# --- 13. Codex config materialization ---------------------------------------
+# --- 13. Language-server readiness (LSP) -----------------------------------
+# Claude Code has a native LSP tool, but it only appears when the language
+# server binary is resolvable ON PATH INSIDE THIS CONTAINER. A server
+# installed on the host is invisible here.
+#
+# The failure is SILENT and that is the whole problem: the LSP tool simply
+# never appears, the agent falls back to grep without saying so, and nobody
+# notices for months. So this check is deliberately loud on failure.
+#
+# Why here and not at build time: the image's build stages run with a
+# different PATH than the final runtime ENV PATH (see the "INVARIANT —
+# install-destination ENVs at the privilege boundary" block in the generated
+# Dockerfile). A build-time `command -v` therefore proves nothing about what
+# the agent will actually resolve. This runs as the real user, with the real
+# runtime PATH — the only check that answers the real question.
+#
+# Data-driven off VIBRATOR_FEATURES_LIST: a feature that is not in the image
+# is not expected to provide a binary, so only the servers this image claims
+# to ship are checked. Keep the table in sync with internal/feature.Registry.
+_vb_lsp_missing=''
+for _pair in \
+        "gopls-lsp|gopls" \
+        "pyright-lsp|basedpyright-langserver" \
+        "typescript-lsp|typescript-language-server"; do
+    _feat="${_pair%|*}"
+    _bin="${_pair#*|}"
+    _vb_feature_on "$_feat" || continue
+    if command -v "$_bin" >/dev/null 2>&1; then
+        log "lsp: $_bin resolved ($(command -v "$_bin"))"
+    else
+        _vb_lsp_missing="$_vb_lsp_missing
+             - $_bin (from feature $_feat)"
+    fi
+done
+
+if [ -n "$_vb_lsp_missing" ]; then
+    printf '[vibrator] WARNING: language server(s) built into this image are NOT on PATH:%s\n' \
+        "$_vb_lsp_missing" >&2
+    printf '           Claude Code will not show its LSP tool, and the agent will fall\n' >&2
+    printf '           back to text search WITHOUT reporting it. This is an image defect.\n' >&2
+    printf '           Rebuild with: vibrate --rebuild\n' >&2
+fi
+
+# --- 14. Codex config materialization ---------------------------------------
 # Codex mounts the host config.toml to a .host sidecar; reconcile it with the
 # vibrator-baked MCP servers here (see codex-materialize.sh). Gated on the
 # harness + the script's presence (only codex images ship it), so this is a
@@ -499,7 +542,7 @@ if [ "$VIBRATOR_HARNESS" = "codex" ] && [ -x /usr/local/bin/codex-materialize ];
     log "codex: config materialized"
 fi
 
-# --- 14. OpenCode config materialization ------------------------------------
+# --- 15. OpenCode config materialization ------------------------------------
 # OpenCode mounts the host ~/.config/opencode to a .host sidecar dir;
 # reconcile it with the baked extension artifacts here (see
 # opencode-materialize.sh). Gated on the harness + the script's presence
@@ -509,7 +552,7 @@ if [ "$VIBRATOR_HARNESS" = "opencode" ] && [ -x /usr/local/bin/opencode-material
     log "opencode: config materialized"
 fi
 
-# --- 15. Pi config materialization ------------------------------------------
+# --- 16. Pi config materialization ------------------------------------------
 # Pi mounts the host ~/.pi to a .host sidecar tree (with rw carve-outs for
 # agent/auth.json and agent/sessions); reconcile it with the baked extension
 # artifacts here (see pi-materialize.sh). Gated on the harness + the
@@ -520,7 +563,7 @@ if [ "$VIBRATOR_HARNESS" = "pi" ] && [ -x /usr/local/bin/pi-materialize ]; then
     log "pi: config materialized"
 fi
 
-# --- 16. Kimi Code config materialization -----------------------------------
+# --- 17. Kimi Code config materialization -----------------------------------
 # Kimi Code mounts the host ~/.kimi-code to a .host sidecar tree (with a rw
 # carve-out for sessions/); reconcile it with the baked extension artifacts
 # here (see kimicode-materialize.sh). Gated on the harness + the script's
@@ -531,7 +574,7 @@ if [ "$VIBRATOR_HARNESS" = "kimi-code" ] && [ -x /usr/local/bin/kimicode-materia
     log "kimi-code: config materialized"
 fi
 
-# --- 17. readiness signal ---------------------------------------------------
+# --- 18. readiness signal ---------------------------------------------------
 # Drop a sentinel file so `vibrate --login` can poll-wait for the full
 # entrypoint setup (config merge, rules copy, settings merge) to finish
 # before injecting `claude auth login` via docker exec. Without this,

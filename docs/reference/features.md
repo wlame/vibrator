@@ -22,6 +22,13 @@ dependents).
 | `gopls-lsp` | gopls (Go LSP) | `go` | 70 MB | `gopls` via `go install`, into `/usr/local/bin`. |
 | `pyright-lsp` | basedpyright (Python LSP) | `python` | 120 MB | `basedpyright` + `basedpyright-langserver`. Bundles its own Node, so no `node` feature needed. |
 | `typescript-lsp` | typescript-language-server (TS/JS LSP) | `node` | 80 MB | `typescript-language-server` plus the `typescript` package whose `tsserver` it drives. |
+
+!!! tip "Language servers are verified at container startup"
+    Claude Code's native LSP tool only appears when the server binary is on `PATH` inside
+    the container, and its absence is otherwise **silent** — the agent just falls back to
+    text search. The entrypoint checks each `*-lsp` feature the image claims to ship and
+    warns loudly if one doesn't resolve. See
+    [Language-server readiness](../lifecycle/startup.md#language-server-readiness).
 | `audit-toolkit` | Production audit toolkit | `python` | 400 MB | trivy, syft, grype, semgrep, gitleaks, trufflehog, osv-scanner, checkov, dockle, scc, lizard. |
 | `codex-cli` | OpenAI Codex CLI | `node` | 30 MB | `@openai/codex` (used for cross-model code review). |
 | `ralphex` | ralphex | — | 20 MB | Autonomous coding loop — runs plans task-by-task in fresh sessions. |

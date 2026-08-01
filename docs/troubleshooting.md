@@ -114,6 +114,27 @@ The guard errs toward keeping hooks: a path it cannot resolve — an unexpanded 
 shell construct — is left alone rather than guessed at. See
 [Unrunnable hooks](lifecycle/startup.md#unrunnable-hooks).
 
+## Claude isn't using the LSP tool / navigation feels like grep
+
+**What you see.** Symbol navigation is slow or misses call sites, and the agent never seems
+to use go-to-definition. Possibly a startup warning naming a language server.
+
+**Why it happens.** Claude Code's LSP tool only appears when the server binary resolves on
+`PATH` **inside the container**; one installed on your host is invisible to a containerized
+session. Absent a server, the tool never registers and the agent falls back to text search
+without reporting it.
+
+**Fix.** Check the profile actually includes the server for your language —
+`gopls-lsp`, `pyright-lsp`, `typescript-lsp` (see [Features](reference/features.md)):
+
+```bash
+vibrate --with=gopls-lsp --rebuild
+```
+
+If the startup warning fires even though the feature IS in the image, that's an image
+defect rather than a configuration gap — rebuild with `vibrate --rebuild`, and see
+[Language-server readiness](lifecycle/startup.md#language-server-readiness).
+
 ## `--no-wizard` fails on a required field
 
 **What you see.** With `--no-wizard`, Vibrator errors out that a required field (commonly

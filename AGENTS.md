@@ -186,13 +186,21 @@ integration` tag expecting a runner to pick it up; there isn't one.
 
 The one exception is `test-scenarios/*.sh` — POSIX shell gates for the parts of
 `templates/scripts/` that Go can't reach: the per-harness config materializers
-(`*-materialize-test.sh`) and the entrypoint's hook guard
-(`hook-guard-test.sh`). They need only `jq`, no Docker, and run in seconds.
+(`*-materialize-test.sh`), the entrypoint's hook guard (`hook-guard-test.sh`),
+and its language-server readiness check (`lsp-readiness-test.sh`). They need
+only `jq`, no Docker, and run in seconds.
 
-`hook-guard-test.sh` asserts **both** directions — which hooks get disabled and
-which are left alone. The "left alone" half is the one that matters: the guard
-must never remove a hook whose command it merely failed to parse, so a command
-carrying an unexpandable variable is a test case, not an oversight.
+Both entrypoint gates assert **both** directions, and in both cases the
+negative half is the one that matters:
+
+- `hook-guard-test.sh` — the guard must never remove a hook whose command it
+  merely failed to parse, so a command carrying an unexpandable variable is a
+  test case, not an oversight.
+- `lsp-readiness-test.sh` — the thing being guarded is a *silent* failure (a
+  missing language server makes Claude Code fall back to text search without
+  saying so), which means a check that quietly stopped firing would be worse
+  than no check. Hence a case asserting it stays quiet when servers ARE
+  present, not only that it shouts when they aren't.
 
 **Where the `internal/app` tests live** (the split is by responsibility, not
 obvious from names alone):

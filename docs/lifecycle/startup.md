@@ -118,7 +118,10 @@ to see what each step did. In order:
 12. **Disable unrunnable hooks** — strip any hook this container cannot execute: a
     command not on `PATH`, or a script path that doesn't exist here. Prints one line
     naming each. See [Unrunnable hooks](#unrunnable-hooks).
-13. **Drop the readiness sentinel** — `touch /tmp/.vibrator-entrypoint-done` (used by
+13. **Check language-server readiness** — for each `*-lsp` feature in
+    `VIBRATOR_FEATURES_LIST`, confirm its binary resolves on the runtime `PATH`. Warns
+    loudly for any that don't. See [Language-server readiness](#language-server-readiness).
+14. **Drop the readiness sentinel** — `touch /tmp/.vibrator-entrypoint-done` (used by
     [`--login`](../guides/authentication.md#vibrate-login)), then `exec "$@"`.
 
 ---
@@ -206,6 +209,44 @@ leaves the existing noise in place.
 
 The two layers are independent: the launch prompt offers the *install* path; the entrypoint
 guard is the always-on safety net that silences the noise either way.
+
+## Language-server readiness
+
+Claude Code has a native LSP tool — go-to-definition, find-references, hover, workspace
+symbol search — but it only appears when the language server binary resolves **on `PATH`
+inside the container**. A server installed on your host is invisible to a containerized
+session.
+
+The failure mode is what makes this worth a startup check: when a server is missing the
+LSP tool simply never appears, and the agent falls back to text search **without saying
+so**. Nothing errors and nothing warns, so a broken image looks exactly like a working one
+until somebody notices months later that navigation has been `grep` all along.
+
+So the entrypoint checks, and is loud when it fails:
+
+```
+[vibrator] WARNING: language server(s) built into this image are NOT on PATH:
+             - gopls (from feature gopls-lsp)
+           Claude Code will not show its LSP tool, and the agent will fall
+           back to text search WITHOUT reporting it. This is an image defect.
+           Rebuild with: vibrate --rebuild
+```
+
+It is driven by `VIBRATOR_FEATURES_LIST`, so it only checks servers the image actually
+claims to ship — a `frontend` image is not expected to provide `gopls`. Nothing is printed
+on success unless `VIBRATOR_VERBOSE=1`, which reports each resolved path.
+
+!!! note "Why this runs at startup and not at build time"
+    Each build stage runs with a different `PATH` than the final runtime `ENV PATH` (see the
+    *install-destination ENVs at the privilege boundary* invariant in the generated
+    Dockerfile). A build-time `command -v` therefore proves nothing about what the agent
+    will resolve at runtime — an install landing in a directory that later drops off `PATH`
+    would pass every build check and still be invisible. This check runs as the real
+    container user with the real runtime `PATH`, which is the only thing that answers the
+    actual question.
+
+A missing server is a **warning, not a failure** — the container still starts. A cosmetic
+image defect must not become an outage.
 
 ## The `--login` variant
 
